@@ -1,5 +1,22 @@
-# OK5TVR • ESP32-S3 KISS TNC 0.10
+# OK5TVR • ESP32-S3 KISS TNC 0.11
 
+## 0.11 • DIGI na vzdáleném QTH
+
+### Instalace a návrat
+
+Před nasazením vypni TX v konfiguraci a otestuj zařízení s místním přístupem. Z 0.10 lze nahrát přes web odpovídající *-ota.bin a obnovit stránku Ctrl+F5. Převezme se cfg7, změny se ukládají do cfg11. Starší verze při návratu opět čte staré nastavení včetně TX. Ověř vlastní značku, frekvenci a vypni další DIGI v rádiu.
+
+**OTA nemění bootloader.** Pro automatický návrat po chybném startu je na starších instalacích potřeba jednorázově přes USB nahrát také nový bootloader (kompletní obraz profilu na offset 0). Sloučený obraz může přepsat NVS. Nejprve si zaznamenej konfiguraci a přístupové údaje. Nepoužívej kompletní obraz ve webovém OTA. Při lokálním sestavení s existujícím sdkconfig zkontroluj CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y. OTA zkus až po ověření funkčního výchozího obrazu. Nová aplikace ve stavu PENDING_VERIFY po 30 s potvrdí běh úloh USB a telemetrie. Restart před potvrzením vrací předchozí platnou aplikaci, pokud je dostupná. Tato zkouška nepotvrzuje dostupnost Wi-Fi ani RF. Ruční návrat vyžaduje druhou platnou aplikaci.
+
+### Nastavení a dohled
+
+- Fill-in zapíná WIDE1-1 a vlastní značku, Wide navíc WIDE2-2 a WIDE2-1. RX iGate vypne TX a zapne RF → IS. Všechny profily vypnou IS → RF. Změny lze před uložením upravit. Záložní server je volitelný, používá stejný port a při novém připojování se střídá s hlavním.
+- Fronta 8 položek upřednostňuje DIGI, zprávu, IS → RF, beacon a telemetrii. Při zaplnění může vytlačit nižší prioritu. DIGI čeká alespoň 200 ms, po 5 s expiruje a při zachycení stejného rámce s dalším použitým krokem se zruší. Ostatní expirují po 15 s. Odstup 500–4000 ms (výchozí 1200), max. 1–60 pokusů za klouzavých 60 s (výchozí 20). Při překročení limitu se čekající dávka zahodí. O přístupu ke kanálu rozhoduje TNC.
+- Diagnostika uvádí důvody odmítnutí v posledních událostech. OWN je vlastní zdroj, LOOP vlastní značka v cestě, NO HOP vyčerpaná cesta, PATH nevyhovující cesta, INET internetová cesta, DUPE duplicita, CANCEL zrušená kopie. Zastavení TX se ukládá do NVS a vyprázdní frontu. Nevypne již odeslaný rámec v TNC. Export nastavení neobsahuje tajné údaje. HTTP používej jen v důvěryhodné síti nebo přes VPN.
+- Dohled sleduje běh USB Host, obsluhy CDC, telemetrie a aktivního síťového klienta. Klid na kanálu není závada. Po 10 minutách bez rámců se kontroluje odpověď na DTR. Při chybě se znovu otevře CDC. Po 45 a 150 s bez spojení se obnoví logický USB port. Neodpojí externí VBUS. Po 360 s bez USB nebo při zaseknutí sledované úlohy lze automaticky restartovat ESP nejvýše dvakrát, rozpočet se obnoví po 15 minutách stabilního provozu. Posledních 8 příčin resetu zůstává v NVS. Dohled není nezávislý hardwarový watchdog.
+- Volitelný externí RESET je standardně vypnut. Pouze pro vlastní hardware lze při kompilaci definovat QTH_RESET_GPIO pro aktivní vysoký impuls 700 ms na vhodný externí ovladač resetu, ručně nebo po 240 s bez USB. GPIO nenapájí rádio.
+- Statistiky jsou v RAM od startu, 24 hodinových úseků včetně aktuálního. Dosah po 10° s rozlišením 0,5 km počítá pouze přímé polohy s QTH. RX je po filtraci iGate a deduplikaci. Přehled sousedů vychází z poslední použité adresy v cestě, která může být alias. Limity jsou 24 sousedů, 64 opakovaných zdrojů, 128 unikátních RF značek, 32 stanic na mapě a 100 úspěšných předání DIGI do USB.
+- Před odjezdem z QTH vyzkoušej studený start včetně návratu Fusion do KISS, provoz bez sítě, odpojení a připojení rádia, omezení provozu, funkci STOP po restartu a ověř RF druhým přijímačem.
 ## 0.10 • Mic-E a pohyb
 
 Přehled RF zobrazuje rychlost v km/h, kurz pohybu ve stupních se světovou stranou a výšku v metrech. Dekóduje Mic-E (aktuální i starší GPS data), běžné i komprimované polohy, výšku z Mic-E a /A=. U Mic-E s omezenou přesností ukazuje střed oblasti. Údaje patří k poslední poloze. Nová poloha bez některého údaje ho vymaže, zpráva bez polohy ho zachová. Pomlčka znamená chybějící údaj.
@@ -76,7 +93,7 @@ Quansheng UV-K1(8) s Fusion 7.0.0 v režimu KISS TNC. Webové ovládání, Wi-Fi
 ## Funkce a omezení
 
 - Po první instalaci je RF TX vypnutý. Po uložení nastavení zůstává volba v NVS i po restartu a OTA. Zapni pouze s vlastní oprávněnou značkou, volným SSID a na vhodné frekvenci. V rádiu povol TX a vypni další DIGI a beacon.
-- Vlastní zprávy a beacon jdou přímo na RF bez cesty. Adresované zprávy jsou jednorázové bez automatických ACK a opakování. Historie uchovává 16 zpráv. USB TX znamená předání TNC, skutečné vysílání kontroluj druhým přijímačem. Odstup mezi rámci je nejméně 4 s. Fronta pojme 4 rámce a po 15 s je zahodí.
+- Vlastní zprávy a beacon jdou přímo na RF bez cesty. Adresované zprávy jsou jednorázové bez automatických ACK a opakování. Historie uchovává 16 zpráv. USB TX znamená předání TNC, skutečné vysílání kontroluj druhým přijímačem. Časování a limity viz verze 0.11.
 - RF → IS posílá přes ověřené přihlášení. IS → RF vyžaduje současně RF TX a oba směry. Přenáší jen adresované zprávy v zapouzdření třetí strany pro stanice přímo slyšené do 30 minut. Blokuje místní odesílatele, příjemce zaznamenané přes internet, zakázané cesty a opakované zprávy. Rozhoduje podle aktuální paměti a dostupného datového toku serveru. Po restartu je paměť prázdná.
 - Poloha v desetinných stupních, západ a jih záporně. Zadej dvojici tabulka/symbol, například /# nebo /-. Automatický beacon se poprvé zařadí 30 s po připojení TNC, další po 5–180 min. Komentář má nejvýše 50 bajtů.
 - Mapa je lokální souřadnicová síť s odkazy do OpenStreetMap. Uchovává poslední polohy v tabulce 32 stanic. Podporuje nekomprimované APRS polohy !, =, / a @ bez nejednoznačnosti. Podporuje také komprimované polohy a Mic-E.

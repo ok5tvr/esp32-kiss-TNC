@@ -30,8 +30,10 @@ typedef struct {
     _Alignas(8) bool voltage;
     _Alignas(8) bool wide;
     bool direct;
+    _Alignas(8) int gap,limit;
+    char backup[81];
 } Config;
-static Config cfg={.host="rotate.aprs2.net",.minutes=30,.tmin=30,.sym="/#",.port=14580};
+static Config cfg={.gap=1200,.limit=20,.host="rotate.aprs2.net",.minutes=30,.tmin=30,.sym="/#",.port=14580};
 static nvs_handle_t nv;
 static char key[17],history[12][440];
 static unsigned head;
@@ -55,6 +57,7 @@ static void record(const char *label,const char *s){
     xSemaphoreGive(lock);
 }
 #include "radio.inc"
+#include "remote.inc"
 #include "metrics.inc"
 #include "telemetry.inc"
 void radio_frame(const uint8_t *p,size_t n,bool test){
@@ -62,11 +65,12 @@ void radio_frame(const uint8_t *p,size_t n,bool test){
     static unsigned cursor;
     total++;
     if(test){tests++;record("TEST","PASS - Fusion USB RX");return;}
+    last_rx=now()+1;
     digi_receive(p,n);
     Frame f={.at=now()};
     if(!convert(&f,p,n,cfg.call[0]?cfg.call:"LOCAL")){blocked++;return;}
     for(int j=0;j<48;j++)
-        if(seen[j].hash==f.hash&&f.at-seen[j].at<30){duplicates++;return;}
+        if(seen[j].hash==f.hash&&f.at-seen[j].at<30){duplicates++;xSemaphoreTake(lock,portMAX_DELAY);bucket()->dup++;xSemaphoreGive(lock);return;}
     seen[cursor].hash=f.hash;seen[cursor].at=f.at;cursor=(cursor+1)%48;
     if(!from_rf(&f,p,n))return;
     accepted_rf++;
@@ -85,11 +89,12 @@ static bool write_all(int fd,const char *s){
 }
 static void session(int fd){
     char buf[256],line[520];
-    snprintf(buf,sizeof buf,"user %s pass %s vers OK5TVR 0.10\r\n",cfg.call,cfg.pass);
+    snprintf(buf,sizeof buf,"user %s pass %s vers OK5TVR 0.11\r\n",cfg.call,cfg.pass);
     status="Přihlášení";
     if(!write_all(fd,buf))return;
     unsigned start=now(),last=start,ping=start,k=0;
     while(ip){
+        beat_net=now();
         if(!online&&now()-start>20)return;
         if(now()-last>120)return;
         if(now()-ping>=30){
@@ -121,12 +126,17 @@ static void session(int fd){
     }
 }
 static void worker(void *arg){
+    bool fallback=false;
     for(;;){
+        beat_net=now();
         if(!ip){status="Čekám na Wi-Fi";vTaskDelay(pdMS_TO_TICKS(1500));continue;}
         status="Připojování";
         struct addrinfo hints={.ai_family=AF_INET,.ai_socktype=SOCK_STREAM},*res=NULL;
         char port[12];snprintf(port,sizeof port,"%d",cfg.port);
-        if(!getaddrinfo(cfg.host,port,&hints,&res)){
+        backup_active=fallback&&cfg.backup[0];
+        const char *host=backup_active?cfg.backup:cfg.host;
+        fallback=!fallback;
+        if(!getaddrinfo(host,port,&hints,&res)){
             int fd=socket(AF_INET,SOCK_STREAM,0);
             if(fd>=0){
                 struct timeval tv={.tv_sec=6};
@@ -146,6 +156,7 @@ static void wifi_event(void *arg,esp_event_base_t base,int32_t id,void *data){
         ip_event_got_ip_t *e=data;ip=e->ip_info.ip.addr;
         printf("Web http://" IPSTR "/\n",IP2STR(&e->ip_info.ip));
     }else if(id==WIFI_EVENT_STA_DISCONNECTED||id==WIFI_EVENT_STA_START){
+        if(id==WIFI_EVENT_STA_DISCONNECTED)wifi_drops++;
         ip=0;if(ready)esp_wifi_connect();
     }
 }
@@ -182,6 +193,10 @@ static bool read_config(cJSON *j,Config *c){
     double minutes=cJSON_GetNumberValue(cJSON_GetObjectItem(j,"minutes"));
     if(!(fabs(c->lat)<=90&&fabs(c->lon)<=180&&minutes>=5&&minutes<=180))return false;
     c->minutes=(int)minutes;
+    double gap=cJSON_GetNumberValue(cJSON_GetObjectItem(j,"gap")),limit=cJSON_GetNumberValue(cJSON_GetObjectItem(j,"limit"));
+    if(!(gap>=500&&gap<=4000&&limit>=1&&limit<=60))return false;
+    c->gap=(int)gap;c->limit=(int)limit;
+    if(!field(j,"backup",c->backup,sizeof c->backup,false)||strspn(c->backup,"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-")!=strlen(c->backup))return false;
     if(c->tx&&(!c->call[0]||!strncmp(c->call,"NOCALL",6)))return false;
     FLAG(voltage);FLAG(trf);FLAG(tis);
     double interval=cJSON_GetNumberValue(cJSON_GetObjectItem(j,"tmin"));
@@ -197,10 +212,11 @@ static esp_err_t api(httpd_req_t *r){
     if(httpd_req_get_hdr_value_str(r,"X-Key",token,sizeof token)!=ESP_OK||strcmp(token,key))
         return httpd_resp_send_err(r,HTTPD_403_FORBIDDEN,"Key");
     httpd_resp_set_hdr(r,"Cache-Control","no-store");
+    if(!strcmp(r->uri,"/coverage"))return coverage_json(r);
     if(!strcmp(r->uri,"/history"))return metrics_json(r);
     if(!strcmp(r->uri,"/ota"))return ota(r);
     if(r->method==HTTP_POST){
-        char b[1024];int k=0;
+        char b[1536];int k=0;
         if(!r->content_len||r->content_len>=sizeof b)return httpd_resp_send_err(r,HTTPD_400_BAD_REQUEST,"Config");
         while(k<r->content_len){
             int n=httpd_req_recv(r,b+k,r->content_len-k);
@@ -209,6 +225,10 @@ static esp_err_t api(httpd_req_t *r){
         }
         b[k]=0;Config next=cfg;
         cJSON *j=cJSON_Parse(b);
+        if(!strcmp(r->uri,"/control")){
+            esp_err_t res=control(r,cJSON_GetStringValue(cJSON_GetObjectItem(j,"op")));
+            cJSON_Delete(j);return res;
+        }
         if(!strcmp(r->uri,"/send")){
             char dest[10],msg[68],info[96];bool ok=false;
             if(j&&cJSON_IsTrue(cJSON_GetObjectItem(j,"telemetry"))){
@@ -227,7 +247,7 @@ static esp_err_t api(httpd_req_t *r){
         }
         bool ok=read_config(j,&next);cJSON_Delete(j);
         if(!ok)return httpd_resp_send_err(r,HTTPD_400_BAD_REQUEST,"Config");
-        if(nvs_set_blob(nv,"cfg7",&next,sizeof next)!=ESP_OK||nvs_commit(nv)!=ESP_OK)
+        if(nvs_set_blob(nv,"cfg11",&next,sizeof next)!=ESP_OK||nvs_commit(nv)!=ESP_OK)
             return httpd_resp_send_500(r);
         httpd_resp_sendstr(r,"OK");vTaskDelay(pdMS_TO_TICKS(700));esp_restart();
     }
@@ -244,6 +264,13 @@ static esp_err_t api(httpd_req_t *r){
     cJSON_AddBoolToObject(j,"enabled",cfg.enabled);
     cJSON_AddNumberToObject(j,"usb",usb_state);
     cJSON_AddNumberToObject(j,"uptime",now());
+    diagnostics(j);
+    unsigned unique24=0;
+    xSemaphoreTake(lock,portMAX_DELAY);
+    unsigned stamp=now()+1;
+    for(int z=0;z<128;z++)if(heard[z].last&&stamp-heard[z].last<86400)unique24++;
+    xSemaphoreGive(lock);
+    cJSON_AddNumberToObject(j,"unique24",unique24);
 #define STAT(x) cJSON_AddNumberToObject(j,#x,x)
     STAT(total);STAT(tests);STAT(sent);STAT(duplicates);STAT(blocked);STAT(dropped);
     STAT(digi_tx);STAT(digi_dup);STAT(txok);STAT(txfail);
@@ -272,6 +299,7 @@ static esp_err_t api(httpd_req_t *r){
         if(!v->mapped)continue;
         cJSON_AddStringToObject(obj,"sym",v->sym);
         cJSON_AddNumberToObject(obj,"fixage",now()-v->fix);
+        cJSON_AddBoolToObject(obj,"fixDirect",v->fix_direct);
         if(isfinite(v->motion.kmh))cJSON_AddNumberToObject(obj,"kmh",v->motion.kmh);
         if(isfinite(v->motion.course))cJSON_AddNumberToObject(obj,"course",v->motion.course);
         if(isfinite(v->motion.metres))cJSON_AddNumberToObject(obj,"alt",v->motion.metres);
@@ -288,13 +316,14 @@ static esp_err_t api(httpd_req_t *r){
     esp_err_t e=httpd_resp_sendstr(r,body);free(body);return e;
 }
 void network_start(void){
-    outgoing=xQueueCreate(4,sizeof(Tx));
     lock=xSemaphoreCreateMutex();queue=xQueueCreate(8,sizeof(Frame));
-    ESP_ERROR_CHECK(lock&&queue&&outgoing?ESP_OK:ESP_ERR_NO_MEM);
+    ESP_ERROR_CHECK(lock&&queue?ESP_OK:ESP_ERR_NO_MEM);
     ESP_ERROR_CHECK(nvs_flash_init());ESP_ERROR_CHECK(nvs_open("igate03",NVS_READWRITE,&nv));
+    remote_init();
     size_t n=sizeof cfg;
     Config saved={0};
-    if(nvs_get_blob(nv,"cfg7",&saved,&n)==ESP_OK&&n==sizeof saved)cfg=saved;
+    if(nvs_get_blob(nv,"cfg11",&saved,&n)==ESP_OK&&n==sizeof saved)cfg=saved;
+    else if((n=sizeof saved,nvs_get_blob(nv,"cfg7",&saved,&n)==ESP_OK)&&n==offsetof(Config,gap))memcpy(&cfg,&saved,n);
     else if((n=sizeof saved,nvs_get_blob(nv,"cfg6",&saved,&n)==ESP_OK)&&n==offsetof(Config,wide))memcpy(&cfg,&saved,n);
     else if((n=sizeof saved,nvs_get_blob(nv,"cfg5",&saved,&n)==ESP_OK)&&n==offsetof(Config,voltage))memcpy(&cfg,&saved,n);
     else if((n=sizeof saved,nvs_get_blob(nv,"cfg4",&saved,&n)==ESP_OK)&&n==offsetof(Config,tmin))
@@ -334,10 +363,12 @@ void network_start(void){
     httpd_handle_t http;
     ESP_ERROR_CHECK(httpd_start(&http,&h));
     httpd_uri_t routes[]={{.uri="/",.method=HTTP_GET,.handler=page},
+        {.uri="/coverage",.method=HTTP_GET,.handler=api},{.uri="/control",.method=HTTP_POST,.handler=api},
         {.uri="/ota",.method=HTTP_POST,.handler=api},{.uri="/send",.method=HTTP_POST,.handler=api},
         {.uri="/history",.method=HTTP_GET,.handler=api},
         {.uri="/api",.method=HTTP_GET,.handler=api},{.uri="/api",.method=HTTP_POST,.handler=api}};
-    for(int i=0;i<6;i++)ESP_ERROR_CHECK(httpd_register_uri_handler(http,&routes[i]));
+    for(int i=0;i<8;i++)ESP_ERROR_CHECK(httpd_register_uri_handler(http,&routes[i]));
     ESP_ERROR_CHECK(xTaskCreate(telemetry_task,"telemetry",8192,NULL,2,NULL)==pdPASS?ESP_OK:ESP_ERR_NO_MEM);
+    ESP_ERROR_CHECK(xTaskCreate(guard,"guard",4096,NULL,5,NULL)==pdPASS?ESP_OK:ESP_ERR_NO_MEM);
     if(cfg.enabled)ESP_ERROR_CHECK(xTaskCreate(worker,"aprs",10240,NULL,3,NULL)==pdPASS?ESP_OK:ESP_ERR_NO_MEM);
 }

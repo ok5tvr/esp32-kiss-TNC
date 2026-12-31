@@ -1,6 +1,13 @@
 <!doctype html><html lang="cs"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OK5TVR • iGate</title>
 <style>
+#diag{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,186px),1fr));gap:12px;padding:14px 0;overflow-wrap:anywhere}
+#diag small{display:block}
+#coverage canvas{display:block;width:100%;max-width:380px;margin:auto}
+#coverage pre{max-height:230px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+#spanHours{background:#0b1521;color:white;padding:8px;border-radius:6px}
+#profiles button,#commands button,#serviceBtns button{margin:4px 0}
+
 a{color:#74e9d1;text-underline-offset:3px}
 #order{display:block;width:100%;padding:10px;background:#0b1521;color:white;border:1px solid #456078;border-radius:7px;margin-top:5px}
 .heardRow .movement{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:center;color:#e3effb;font-variant-numeric:tabular-nums}
@@ -22,11 +29,39 @@ a{color:#74e9d1;text-underline-offset:3px}
 #preview{font:15px monospace;overflow-wrap:anywhere;margin:5px 0 16px;color:#61e0c3}
 *{box-sizing:border-box}body{margin:0 auto;padding:24px 16px;max-width:1020px;background:#0b1521;color:#eef6ff;font:15px/1.5 system-ui}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #334357;padding-bottom:18px}h1{font-size:23px;margin:0}b,summary{color:#61e0c3}small,label{color:#afc3d9}section,details,article{background:#142438;border:1px solid #2a4057;border-radius:12px;padding:18px;margin:16px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}article{margin:0;padding:13px}article strong{display:block;font-size:21px}input,button{padding:11px;font:inherit;border:1px solid #49627c;background:#0b1521;color:white;border-radius:7px;max-width:100%}input:not([type=checkbox]){width:100%;margin-top:5px}button{background:#61e0c3;color:#0b1521;font-weight:650;border:none;cursor:pointer}summary{cursor:pointer;font-weight:bold}p{margin:12px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.7 monospace;color:#c2d9ed}#msg{color:#ffd587}form .grid{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin:16px 0}#auth{max-width:390px;margin:48px auto}
 </style>
-<header><h1><b>OK5TVR</b> / APRS iGate</h1><small>UV-K1 • KISS • v0.10</small></header>
+<header><h1><b>OK5TVR</b> / APRS iGate</h1><small>UV-K1 • KISS • v0.11</small></header>
 <p id="msg" role="status"></p>
 <section id="auth"><form id="login"><label>Klíč ze sériového monitoru<input required type="password" id="key" autocomplete="current-password"></label><p><button>Přihlásit se</button></p></form></section>
 <main hidden id="dash">
 <section class="row"><div>USB <b id="usb"></b></div><div>Wi-Fi <b id="ip"></b></div><div>APRS-IS <b id="is"></b></div><small id="up"></small></section>
+<section id="remote">
+<div class="row"><h3>Vzdálené QTH</h3><b id="qstate"></b></div>
+<div class="row" id="commands">
+<button data-op="stop" style="background:#ff9687">Zastavit TX</button>
+<button data-op="resume">Obnovit TX</button>
+<button data-op="flush">Vyprázdnit frontu</button>
+<button data-op="usb">Restart USB</button>
+</div><small id="opResult"></small>
+<details open><summary>Diagnostika DIGI</summary><div id="diag"></div>
+<small>TX znamená předání do USB, nikoli potvrzení vysílání anténou. Pozastavení zabrání dalším předáním, rámce v rádiu už neodvolá.</small></details>
+<details><summary>Servis a zálohy</summary>
+<p>Export nezahrnuje heslo Wi-Fi, webový klíč ani passcode. Import pouze předvyplní nastavení. Před uložením je zkontroluj.</p>
+<button id="backupConfig">Export JSON</button> <button id="saveLog">Stáhnout diagnostiku</button>
+<label>Import JSON<input id="restore" type="file" accept=".json"></label>
+<p id="serviceBtns"><button data-op="restart">Restart ESP32</button>
+<button data-op="radio" hidden>Impuls RESET rádia</button>
+<button data-op="rollback">Návrat k předchozímu firmwaru</button></p>
+<small>Návrat může obnovit starší nastavení TX. Automatický návrat vyžaduje kompatibilní bootloader.</small></details>
+</section>
+<details id="coverage"><summary>Pokrytí a provoz DIGI</summary>
+<p class="row"><select id="spanHours" aria-label="Počet hodin"><option>1</option><option>6</option><option>12</option><option selected>24</option></select>
+<small>Hodinové úseky od startu včetně právě probíhajícího • RAM</small></p>
+<p id="totals"></p>
+<div class="grid"><div><b>Přímý dosah po 10°</b><canvas width="380" height="360" id="polar"></canvas><small id="far"></small></div>
+<div><b>Pakety po hodinách</b><canvas width="380" height="260" id="bars"></canvas><small>Nejstarší vlevo • tyrkysová RX po filtraci • žlutá DIGI → USB</small></div></div>
+<div class="grid"><div><b>Opakované zdroje</b><pre id="sources"></pre></div><div><b>Poslední použité digi</b><pre id="neighbors"></pre></div></div>
+<b>Posledních 100 DIGI → USB • od startu</b><pre id="paths"></pre>
+</details>
 <div class="grid" id="cards"></div>
 <section><div class="row"><strong>Provoz stanice</strong><small>Posledních 12 událostí • sekundy od startu</small></div><pre id="log"></pre></section>
 <section><div class="row"><strong>APRS zprávy</strong><b id="txstate"></b></div>
@@ -40,7 +75,7 @@ a{color:#74e9d1;text-underline-offset:3px}
 <div id="heardRows"></div>
 <small>Až 32 stanic • přijaté pakety po filtraci a odstranění duplicit • symboly <a href="https://github.com/hessu/aprs-symbols" target="_blank" rel="noreferrer">aprs.fi / OH7LZB</a></small>
 </details>
-<details open><summary>Mapa stanic • Česko</summary><p><label><input id="zoom" type="checkbox"> Přizpůsobit slyšeným stanicím</label></p>
+<details open><summary>Mapa stanic • Česko</summary><p><label><input id="zoom" type="checkbox"> Přizpůsobit slyšeným stanicím</label> <label><input id="directMap" type="checkbox"> Jen přímo přijaté polohy</label></p>
 <canvas id="map" width="920" height="530" style="width:100%;margin-top:12px;background:#0b1521"></canvas>
 <small>Natural Earth • žlutá QTH • zelená stanice • kliknutím na značku otevřeš OpenStreetMap</small>
 <div id="points" class="row"></div></details>
@@ -57,6 +92,13 @@ a{color:#74e9d1;text-underline-offset:3px}
 <label><input name="trf" type="checkbox"> Přes rádio na RF</label>
 <label>Interval v minutách<input required type="number" min="5" max="180" name="tmin"></label></div>
 <small>APRS-IS vyžaduje aktivní iGate. RF vyžaduje povolení TX. První vzorek za minutu, následně čtyři popisy kanálů.</small>
+<h3>Profil DIGI</h3>
+<div id="profiles" class="row"><button type="button" data-mode="fill">Fill-in · 1#</button><button type="button" data-mode="wide">Wide · /#</button><button type="button" data-mode="rx">RX iGate · R&amp;</button></div>
+<p><small>Profil předvyplní volby níže. Fill-in a Wide povolí TX až po potvrzení a uložení. IS → RF se vypne.</small></p>
+<div class="grid"><label>Odstup TX v ms<input required type="number" min="500" max="4000" value="1200" name="gap"></label>
+<label>Max. TX za 60 sekund<input required type="number" min="1" max="60" value="20" name="limit"></label>
+<label>Záložní APRS-IS • stejný port<input name="backup" maxlength="80" placeholder="Volitelné"></label></div>
+<small>Limit platí pro celou frontu včetně zpráv a telemetrie. Čekající DIGI vyprší po 5 s.</small>
 <h3>Vysílání přes Quansheng</h3>
 <p><label><input type="checkbox" name="tx"> Povolit RF TX včetně ručních zpráv</label></p>
 <div class="grid"><label><input type="checkbox" name="w1"> Fill-in • WIDE1-1</label><label><input type="checkbox" name="w2"> Pouze WIDE2-1</label>
@@ -175,6 +217,93 @@ function updateSymbol(){
 table.onchange=()=>{symbolInput.value=table.value+(symbolInput.value[1]||'#');updateSymbol()};
 for(const input of [symbolInput,fields.lat,fields.lon,fields.comment])input.oninput=updateSymbol;
 let token='',timer,init=true;
+function mode(d){
+ return !d.tx?(d.enabled?'RX iGate':'Příjem'):d.wide?'Wide':d.w1&&!d.w2?'Fill-in':d.w2||d.direct?'Vlastní DIGI':'TX bez DIGI';
+}
+function diagnostics(d){
+ const stamp=t=>t?'před '+elapsed(Math.max(0,d.uptime+1-t)):'—';
+ const reasons=['neurčen','napájení','externí','software','panic','IRQ watchdog','task watchdog','watchdog','deep sleep','podpětí','SDIO','USB','JTAG','eFuse','glitch','CPU'];
+ el('qstate').textContent=mode(d)+' • '+(d.paused?'TX STOP':d.fault?'Chyba úlohy':d.usb===1?'USB připraveno':'USB nedostupné');
+ document.querySelector('[data-op=radio]').hidden=!d.external;
+ document.querySelector('[data-op=resume]').disabled=!d.tx||!d.paused;
+ const vals={
+ 'Unikátní RF za 24 h':d.unique24>=128?'128+':d.unique24,
+ 'Uptime':Math.floor(d.uptime/86400)+' d '+new Date(d.uptime%86400*1000).toISOString().slice(11,19),
+ 'Poslední RF rámec':stamp(d.lastRx),'DIGI → USB':stamp(d.lastDigi),
+ 'USB relace / chyby / reset portu':[d.usbRuns,d.usbFail,d.resets].join(' / '),
+ 'Wi-Fi / odpojení':(d.rssi?d.rssi+' dBm':'—')+' / '+d.wifiDrops,
+ 'APRS-IS':d.enabled?(d.backupActive?d.backup:d.host)+' • '+d.is:'Vypnuto',
+ 'Napětí / čip ESP':(d.mv?(d.mv/1000).toFixed(2)+' V':'—')+' / '+(d.die10?d.die10/10+' °C':'—'),
+ 'Volná RAM / minimum':Math.round(d.freeRam/1024)+' / '+Math.round(d.minRam/1024)+' KiB',
+ 'Čeká / plná fronta':d.waiting+' / '+d.full,'Zrušeno / prošlo / limit':[d.cancelled,d.expired,d.limited].join(' / '),
+ 'Watchdog / restarty':(d.fault?'Výpadek':'OK')+' • '+d.budget+'/2',
+ 'Starty / nejnovější první':d.boots+' • '+(d.reasons||[]).map(i=>reasons[i]||i).join(', '),
+ 'OTA':d.trial?'Probíhá ověření startu':'Bez čekajícího ověření'};
+ const grid=el('diag');grid.replaceChildren();
+ for(const [k,v] of Object.entries(vals)){const box=document.createElement('div'),label=document.createElement('small');label.textContent=k;box.append(label,v);grid.append(box)}
+ if(el('coverage').open&&Date.now()>nextCoverage)loadCoverage();
+}
+let cov,nextCoverage=0;
+async function loadCoverage(){
+ nextCoverage=Date.now()+30000;
+ try{
+  const r=await fetch('/coverage',{headers:{'X-Key':token},signal:AbortSignal.timeout(9000)});
+  if(!r.ok)throw Error();cov=await r.json();paintCoverage();
+ }catch{el('totals').textContent='Statistiky nedostupné.'}
+}
+el('coverage').ontoggle=()=>{if(el('coverage').open)loadCoverage()};
+el('spanHours').onchange=()=>{if(cov)paintCoverage()};
+function paintCoverage(){
+ const n=+el('spanHours').value,rows=cov.bins.slice(0,n),sum=i=>rows.reduce((s,r)=>s+r[i],0);
+ const far=rows.reduce((a,b)=>a[5]>=b[5]&&a[4]?a:b);
+ const rx=sum(0),direct=sum(1);
+ el('totals').textContent=rows.length+' úseků • RX '+rx+' • přímo '+direct+' ('+(rx?Math.round(100*direct/rx):0)+' %) • přes digi '+(rx-direct)+' • duplicity '+sum(3)+' • DIGI → USB '+sum(2);
+ el('far').textContent=far[4]?'Nejdále '+far[4]+' • '+far[5]/2+' km':'Chybí QTH nebo přímé polohy';
+ const rad=Array.from({length:36},(_,i)=>Math.max(...rows.map(r=>r[i+6]))/2);
+ const max=Math.max(1,...rad),p=el('polar').getContext('2d');
+ p.clearRect(0,0,380,360);p.save();p.translate(190,180);p.strokeStyle='#436278';p.fillStyle='#cee6fa';p.textAlign='center';p.font='15px system-ui';
+ for(const r of [45,90,135]){p.beginPath();p.arc(0,0,r,0,2*Math.PI);p.stroke()}
+ for(let i=0;i<36;i++){p.beginPath();p.moveTo(0,0);p.lineTo(0,-135);p.stroke();p.fillStyle='#61e0c3';p.beginPath();p.moveTo(0,0);p.arc(0,0,rad[i]*135/max,-Math.PI/2-.083,-Math.PI/2+.083);p.fill();p.rotate(Math.PI/18)}
+ p.fillText('S',0,-148);p.fillText('J',0,163);p.fillText('V',158,6);p.fillText('Z',-158,6);p.fillText(max+' km',110,-140);p.restore();
+ const c=el('bars').getContext('2d'),top=Math.max(1,...rows.flatMap(r=>[r[0],r[2]])),w=350/rows.length;
+ c.clearRect(0,0,380,260);c.font='14px system-ui';c.fillStyle='#cee6fa';c.fillText('Maximum '+top,12,22);
+ rows.slice().reverse().forEach((r,i)=>{for(const j of [0,1]){c.fillStyle=j?'#ffd587':'#61e0c3';c.fillRect(14+i*w+j*w*.45,226,w*.4,-190*r[j*2]/top)}
+ if(i%Math.ceil(rows.length/6)===0)c.fillText('+'+(cov.hour+1-rows.length+i)+'h',14+i*w,247)});
+ for(const k of ['sources','neighbors'])el(k).textContent=cov[k].map(([call,...counts])=>[call,counts.slice(0,n).reduce((a,b)=>a+b,0)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).map(x=>x.join('   ')).join('\n')||'—';
+ el('paths').textContent=cov.paths.map(([t,s,a,b])=>t+' s   '+s+'   '+a+' → '+b).join('\n')||'—';
+}
+for(const btn of document.querySelectorAll('[data-op]'))btn.onclick=async()=>{
+ const op=btn.dataset.op;
+ if(op!=='stop'&&!confirm(btn.textContent+'?'))return;
+ btn.disabled=true;
+ try{
+  const r=await fetch('/control',{method:'POST',headers:{'X-Key':token,'Content-Type':'application/json'},body:JSON.stringify({op})});
+  if(!r.ok)throw Error();el('opResult').textContent=btn.textContent+' • požadavek přijat';await refresh();
+ }catch{el('opResult').textContent='Příkaz nepotvrzen. Ověř stav zařízení.'}finally{btn.disabled=false}
+};
+const configKeys=['ssid','call','host','port','backup','gap','limit','lat','lon','sym','comment','minutes','tmin'];
+function download(name,data){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+el('backupConfig').onclick=()=>download('qth-config.json',Object.fromEntries([...configKeys,...flags].map(k=>[k,latest[k]])));
+el('saveLog').onclick=()=>download('qth-diagnostics.json',{state:latest,coverage:cov});
+el('restore').onchange=async e=>{
+ try{
+  const data=JSON.parse(await e.target.files[0].text());
+  if(!configKeys.every(k=>typeof data[k]===typeof latest[k])||!flags.every(k=>typeof data[k]==='boolean'))throw Error();
+  for(const k of configKeys)fields[k].value=data[k];
+  for(const k of flags)fields[k].checked=data[k];
+  fields.pwd.value=fields.pass.value='';updateSymbol();el('settings').open=true;el('settings').scrollIntoView();
+ }catch{alert('Neplatná záloha v0.11')}
+};
+for(const btn of document.querySelectorAll('[data-mode]'))btn.onclick=()=>{
+ const m=btn.dataset.mode,rx=m==='rx';
+ fields.w1.checked=fields.direct.checked=fields.tx.checked=!rx;
+ fields.wide.checked=m==='wide';fields.w2.checked=fields.down.checked=false;
+ if(rx){fields.enabled.checked=true;fields.trf.checked=fields.auto_bc.checked=false}
+ fields.sym.value=rx?'R&':m==='fill'?'1#':'/#';updateSymbol();
+};
+el('directMap').onchange=()=>draw(latest);
 const counters={digi_tx:'DIGI → USB',digi_dup:'DIGI duplicity',txok:'USB TX',txfail:'TX chyby',total:'KISS rámce',tests:'USB testy',sent:'Odesláno',duplicates:'Duplicity',blocked:'Filtrováno',dropped:'Neodesláno'};
 for(const [id,title] of Object.entries(counters))el('cards').insertAdjacentHTML('beforeend','<article><small>'+title+'</small><strong id="'+id+'"></strong></article>');
 async function refresh(){
@@ -184,12 +313,12 @@ async function refresh(){
  if(r.status===403){el('msg').textContent='Neplatný klíč.';el('auth').hidden=false;el('dash').hidden=true;return}
  if(!r.ok)throw Error();
  const d=await r.json();el('msg').textContent='';el('auth').hidden=true;el('dash').hidden=false;
- if(init){for(const k of ['ssid','host','port','call','lat','lon','sym','comment','minutes','tmin'])fields[k].value=d[k];for(const k of flags)fields[k].checked=d[k];el('settings').open=!d.ssid;updateSymbol();init=false}
+ if(init){for(const k of configKeys)fields[k].value=d[k]??fields[k].value;for(const k of flags)fields[k].checked=d[k];el('settings').open=!d.ssid;updateSymbol();init=false}
  el('teleinfo').textContent='Ve frontě nebo předáno od startu • RF '+d.tele_rf+' / IS '+d.tele_is;
  el('sample').textContent=d.sample||((d.trf||d.tis)?'Čekám na první vzorek':'Vypnuto');
  el('tele').disabled=!(d.trf||d.tis);
- metrics(d);heardList(d);draw(d);el('mail').textContent=d.mail.join('\n')||'Žádné zprávy';el('txstate').textContent=d.tx?'TX POVOLENO':'TX VYPNUTO';
- for(const b of document.querySelectorAll('#sendform button'))b.disabled=!d.tx||d.usb!==1;
+ diagnostics(d);metrics(d);heardList(d);draw(d);el('mail').textContent=d.mail.join('\n')||'Žádné zprávy';el('txstate').textContent=d.tx&&!d.paused?'TX POVOLENO':'TX VYPNUTO';
+ for(const b of document.querySelectorAll('#sendform button'))b.disabled=!d.tx||d.paused||d.usb!==1;
  for(const k in counters)el(k).textContent=d[k];
  el('ip').textContent=d.ip==='0.0.0.0'?'Odpojeno':d.ip;el('is').textContent=d.is;
  el('usb').textContent=d.usb===1?'DTR aktivní':d.usb===-1?'Chyba DTR':'Čekám na rádio';
@@ -201,7 +330,7 @@ el('login').onsubmit=e=>{e.preventDefault();token=el('key').value.trim();nextPlo
 el('cfg').onsubmit=async e=>{
  e.preventDefault();clearTimeout(timer);
  const d=Object.fromEntries(new FormData(e.target));d.call=d.call.toUpperCase().trim();d.port=Number(d.port);for(const k of flags)d[k]=fields[k].checked;
- for(const k of ['lat','lon','minutes','tmin'])d[k]=Number(d[k]);
+ for(const k of ['lat','lon','minutes','tmin','gap','limit'])d[k]=Number(d[k]);
  if(d.tx&&!confirm('Povolit vysílání na RF s uvedenou značkou a nastavením?')){refresh();return}
  try{const r=await fetch('/api',{method:'POST',headers:{'X-Key':token,'Content-Type':'application/json'},body:JSON.stringify(d)});
  if(!r.ok)throw Error();el('msg').textContent='Uloženo. Po restartu se znovu připoj k Wi-Fi.';init=true;fields.pwd.value=fields.pass.value='';
@@ -214,7 +343,7 @@ const cities=[['Praha',14.42,50.08],['Brno',16.61,49.20],['Ostrava',18.26,49.82]
 let latest,targets=[],nextPlot=0;
 function draw(d){
  latest=d;targets=[];
- const pts=d.stations.filter(mapped);if(d.loc)pts.unshift({call:d.call||'QTH',lat:d.lat,lon:d.lon,own:true,sym:d.sym});
+ const pts=d.stations.filter(p=>mapped(p)&&(!el("directMap").checked||p.fixDirect));if(d.loc)pts.unshift({call:d.call||'QTH',lat:d.lat,lon:d.lon,own:true,sym:d.sym});
  const zoom=el('zoom').checked&&pts.length;
  const bounds=zoom?pts.map(p=>[p.lon,p.lat]):border;
  const xs=bounds.map(p=>p[0]),ys=bounds.map(p=>p[1]);

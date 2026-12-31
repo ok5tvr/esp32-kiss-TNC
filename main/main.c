@@ -3,6 +3,8 @@
 #include <stdbool.h>
 #include <stddef.h>
 extern atomic_int usb_state;
+void host_alive(void),radio_alive(void),usb_ready(void),usb_error(void);
+bool usb_retry(void),port_cycle(void),probe_due(void);
 void network_start(void);
 void radio_frame(const uint8_t*,size_t,bool);
 #include "kiss.h"
@@ -25,7 +27,9 @@ static unsigned connections;
 static void service(void *arg){
     for(;;){
         uint32_t flags;
-        ESP_ERROR_CHECK(usb_host_lib_handle_events(portMAX_DELAY,&flags));
+        host_alive();
+        esp_err_t e=usb_host_lib_handle_events(pdMS_TO_TICKS(1000),&flags);
+        if(e!=ESP_OK&&e!=ESP_ERR_TIMEOUT)vTaskDelay(pdMS_TO_TICKS(100));
     }
 }
 static void inspect(usb_device_handle_t dev){
@@ -53,6 +57,7 @@ static bool rx(const uint8_t *p,size_t n,void *arg){
 }
 static void event(const cdc_acm_host_dev_event_data_t *e,void *arg){
     if(e->type==CDC_ACM_HOST_DEVICE_DISCONNECTED)xSemaphoreGive(gone);
+    else if(e->type==CDC_ACM_HOST_ERROR)usb_error();
     else printf("CDC event=%d\n",(int)e->type);
 }
 #ifdef OK5TVR_OTG_BOARD
@@ -65,7 +70,7 @@ void pump_tx(cdc_acm_dev_hdl_t);
 void purge_tx(void);
 void app_main(void){
     network_start();
-    puts("OK5TVR S3 KISS v0.10");
+    puts("OK5TVR S3 KISS v0.11");
 #ifdef OK5TVR_OTG_BOARD
     puts("Espressif USB-OTG: USB_DEV supply");
     output(GPIO_NUM_17,0);output(GPIO_NUM_13,0);
@@ -89,6 +94,11 @@ void app_main(void){
         .connection_timeout_ms=5000,.in_buffer_size=512,.out_buffer_size=768,
         .event_cb=event,.data_cb=rx};
     for(;;){
+        radio_alive();
+        if(port_cycle()){
+            usb_host_lib_set_root_port_power(false);vTaskDelay(pdMS_TO_TICKS(800));
+            usb_host_lib_set_root_port_power(true);
+        }
         puts("Waiting for Quansheng 36B7:FFFF (CDC IF0)...");
         cdc_acm_dev_hdl_t dev=NULL;
         esp_err_t err=cdc_acm_host_open(RADIO_VID,RADIO_PID,INTERFACE,&cfg,&dev);
@@ -101,9 +111,13 @@ void app_main(void){
         err=cdc_acm_host_set_control_line_state(dev,true,false);
         printf("DTR ON, RTS OFF: %s\n",esp_err_to_name(err));
         if(err==ESP_OK){
-            usb_state=1;
+            usb_state=1;usb_ready();
             puts("Press 2 in KISS TNC for USB RX test");
-            while(!xSemaphoreTake(gone,pdMS_TO_TICKS(100)))pump_tx(dev);
+            while(!xSemaphoreTake(gone,pdMS_TO_TICKS(100))&&!usb_retry()){
+                radio_alive();
+                if(probe_due()&&cdc_acm_host_set_control_line_state(dev,true,false)!=ESP_OK){usb_error();break;}
+                pump_tx(dev);
+            }
         }else{
             usb_state=-1;
             puts("DTR failed, retrying...");

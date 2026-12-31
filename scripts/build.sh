@@ -11,6 +11,7 @@ esac
 out="build-$profile"
 idf.py -B "$out" -DIDF_TARGET=esp32s3 -DSDKCONFIG="$PWD/$out/sdkconfig" \
     -DOK5TVR_OTG_BOARD="$otg" -DOK5TVR_N16R8="$large" build
+grep -q "^CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y" "$out/sdkconfig"
 grep -q -- "--flash_size $flash" "$out/flash_args"
 mkdir -p bin
 (cd "$out" && python -m esptool --chip esp32s3 merge_bin -o "../bin/$profile.bin" @flash_args)

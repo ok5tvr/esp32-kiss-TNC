@@ -4,10 +4,10 @@
 #include "usb/cdc_acm_host.h"
 #include "esp_ota_ops.h"
 #include "esp_app_desc.h"
-static QueueHandle_t outgoing;
+
 static atomic_uint txok,txfail;
 static atomic_bool updating;
-typedef struct {char call[10];unsigned direct,net;double lat,lon;bool mapped,last_direct;char sym[3];unsigned packets,last,fix;Motion motion;} Station;
+typedef struct {char call[10];unsigned direct,net;double lat,lon;bool mapped,last_direct,fix_direct;char sym[3];unsigned packets,last,fix;Motion motion;} Station;
 static Station stations[32];
 static unsigned index_next;
 static char messages[16][128];
@@ -18,26 +18,54 @@ static Station *station(const char *s,bool create){
     Station *v=&stations[index_next++%32];*v=(Station){0};strcpy(v->call,s);return v;
 }
 static bool recent(unsigned stamp){return stamp&&now()+1-stamp<1800;}
-static bool submit(Tx *t,const char *label){
-    if(!cfg.tx||usb_state!=1||updating)return false;
-    snprintf(t->label,sizeof t->label,"%s",label);t->at=now();
-    if(xQueueSend(outgoing,t,0))return true;
-    txfail++;return false;
+#include "scheduler.h"
+#include "coverage.inc"
+static Scheduler sched_tx;
+static atomic_uint digi_tx,digi_dup,last_rx,last_digi,usb_fail,usb_runs,port_resets;
+static atomic_uint wifi_drops,beat_radio,beat_host,beat_tele,beat_net;
+static atomic_bool paused,reopen,reset_port;
+static unsigned milliseconds(void){return esp_timer_get_time()/1000;}
+static bool submit(Job *j,const char *label){
+    if(!cfg.tx||usb_state!=1||updating||paused)return false;
+    snprintf(j->tx.label,sizeof j->tx.label,"%s",label);j->ms=milliseconds();
+    xSemaphoreTake(lock,portMAX_DELAY);
+    bool ok=!paused&&usb_state==1&&enqueue(&sched_tx,j);
+    xSemaphoreGive(lock);
+    if(!ok)txfail++;
+    return ok;
 }
-static atomic_uint digi_tx,digi_dup;
 static void digi_receive(const uint8_t *p,size_t n){
     static DigiCache cache;
-    if(!cfg.tx||!(cfg.w1||cfg.w2||cfg.wide||cfg.direct))return;
+    if(!cfg.tx||paused||!(cfg.w1||cfg.w2||cfg.wide||cfg.direct))return;
+    Job j={0};
+    size_t pos=route_read(&j.route,p,n);
+    if(!pos){record("SKIP","AX.25 / UI");return;}
+    unsigned key=digi_key(p,pos,n),ts=now();
+    if(digi_seen(&cache,key,ts)){
+        xSemaphoreTake(lock,portMAX_DELAY);
+        bool cancelled=cancel_job(&sched_tx,key,j.route.used);
+        xSemaphoreGive(lock);
+        digi_dup++;record(cancelled?"CANCEL":"DUPE",j.route.src);return;
+    }
     DigiPolicy policy={cfg.w1,cfg.wide,cfg.w2,cfg.direct};
-    Tx t;unsigned key;
-    if(!digi_build(&t,p,n,cfg.call,policy,&key))return;
-    unsigned ts=now();
-    if(digi_seen(&cache,key,ts)){digi_dup++;return;}
-    if(submit(&t,"DIGI"))digi_mark(&cache,key,ts);
+    if(!digi_build(&j.tx,p,n,cfg.call,policy,&j.key)){
+        const char *why="PATH";
+        if(ax_equal(p+8,cfg.call))why="OWN";
+        else if(j.route.used==j.route.count)why="NO HOP";
+        for(unsigned i=0;i<j.route.count;i++){
+            uint8_t *a=j.route.path+i*7;
+            if(ax_equal(a,"TCPIP")||ax_equal(a,"TCPXX"))why="INET";
+            if(i!=j.route.used&&ax_equal(a,cfg.call))why="LOOP";
+        }
+        record(why,j.route.src);return;
+    }
+    if(submit(&j,"DIGI"))digi_mark(&cache,key,ts);
+    else record("TX BLOCK/FULL",j.route.src);
 }
 static bool send_info(const char *s,const char *label){
-    Tx t;
-    return originate(&t,cfg.call,s)&&submit(&t,label);
+    Job j={.priority=!strcmp(label,"Message")?Q_MSG:!strcmp(label,"IS -> RF")?Q_IS:
+        !strcmp(label,"Beacon")?Q_BCN:Q_TEL};
+    return originate(&j.tx,cfg.call,s)&&submit(&j,label);
 }
 static bool beacon(void){
     if(!cfg.loc)return false;
@@ -45,23 +73,31 @@ static bool beacon(void){
     beacon_info(s,sizeof s,cfg.lat,cfg.lon,cfg.sym,cfg.comment);
     return send_info(s,"Beacon");
 }
+void purge_tx(void){
+    xSemaphoreTake(lock,portMAX_DELAY);sched_tx.count=0;xSemaphoreGive(lock);
+}
 void pump_tx(cdc_acm_dev_hdl_t dev){
-    static unsigned next,period;
-    if(updating)return;
+    static unsigned period,errors;
+    if(updating||paused)return;
     if(cfg.tx&&cfg.auto_bc&&now()>=period){
         if(!period)period=now()+30;
-        else if(beacon())period=now()+cfg.minutes*60;
+        else period=now()+(beacon()?cfg.minutes*60:10);
     }
-    if(now()<next)return;
-    Tx t;
-    if(!xQueueReceive(outgoing,&t,0))return;
-    if(now()-t.at>15){txfail++;return;}
-    next=now()+4;
-    esp_err_t e=cdc_acm_host_data_tx_blocking(dev,t.data,t.len,1500);
-    if(e==ESP_OK){if(!strcmp(t.label,"DIGI"))digi_tx++;txok++;record("USB TX",t.label);}
-    else{txfail++;record("USB ERROR",esp_err_to_name(e));}
+    Job j;
+    xSemaphoreTake(lock,portMAX_DELAY);
+    bool ok=dequeue(&sched_tx,milliseconds(),cfg.gap,cfg.limit,&j);
+    xSemaphoreGive(lock);
+    if(!ok||paused||updating)return;
+    esp_err_t e=cdc_acm_host_data_tx_blocking(dev,j.tx.data,j.tx.len,1500);
+    if(e==ESP_OK){
+        errors=0;
+        if(j.priority==Q_DIGI){digi_tx++;last_digi=now()+1;cover_tx(j.route);}
+        txok++;record("USB TX",j.tx.label);
+    }else{
+        txfail++;usb_fail++;record("USB ERROR",esp_err_to_name(e));
+        if(++errors>=3){errors=0;reopen=true;}
+    }
 }
-void purge_tx(void){xQueueReset(outgoing);}
 static bool target(const char *info,char *dest){
     if(strlen(info)<12||info[0]!=':'||info[10]!=':')return false;
     memcpy(dest,info+1,9);dest[9]=0;
@@ -86,7 +122,10 @@ static bool from_rf(Frame *f,const uint8_t *p,size_t n){
     Station *v=station(src,true);
     if(direct)v->direct=now()+1;
     v->last=now();v->last_direct=direct;v->packets++;
-    if(report_fix(gt+1,info,&v->lat,&v->lon,v->sym,&v->motion)){v->mapped=true;v->fix=v->last;}
+    bool fix=report_fix(gt+1,info,&v->lat,&v->lon,v->sym,&v->motion);
+    Route route;
+    if(route_read(&route,p,n))cover_rx(&route,fix,v->lat,v->lon);
+    if(fix){v->fix_direct=direct;v->mapped=true;v->fix=v->last;}
     if(target(info,dest))remember("RF",src,info);
     xSemaphoreGive(lock);
 
@@ -122,7 +161,7 @@ static esp_err_t ota(httpd_req_t *r){
     if(!part||r->content_len>part->size||r->content_len<1024)return httpd_resp_send_err(r,HTTPD_400_BAD_REQUEST,"Size");
     uint8_t buf[2048];size_t left=r->content_len,off=0;
     esp_ota_handle_t h;
-    updating=true;
+    updating=true;purge_tx();
     if(esp_ota_begin(part,left,&h)!=ESP_OK)goto fail;
     while(left){
         int n=httpd_req_recv(r,(char*)buf+off,(left<sizeof(buf)-off?left:sizeof(buf)-off));
