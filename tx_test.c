@@ -22,6 +22,12 @@ int main(void){
     p[21]|=128;assert(!digi_build(&t,p,sizeof p,"OK5TVR",(DigiPolicy){.fill=true,.last_two=true},&key));
     put_addr(p+15,"WIDE2-2",1);assert(!digi_build(&t,p,sizeof p,"OK5TVR",(DigiPolicy){.fill=true,.last_two=true},&key));
     double a,b;char s[32];
+    char icon[3];
+    assert(station_fix("!4945.00N101322.80E#",&a,&b,icon)&&!strcmp(icon,"1#"));
+    assert(station_fix("@031230z4945.00NR01322.80E&",&a,&b,icon)&&!strcmp(icon,"R&"));
+    assert(station_fix("!b!!!!!!!!#   ",&a,&b,icon)&&!strcmp(icon,"1#")&&a==90&&b==-180);
+    assert(!station_fix(">status",&a,&b,icon)&&!strcmp(icon,"1#"));
+    assert(!station_fix("!bad",&a,&b,icon));
     char sym[]="1#",info[100];
     for(const char *p="/\\0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";*p;p++){
         sym[0]=*p;

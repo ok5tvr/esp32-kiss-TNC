@@ -1,4 +1,8 @@
-# OK5TVR • ESP32-S3 KISS TNC 0.8
+# OK5TVR • ESP32-S3 KISS TNC 0.9
+
+## 0.9 • Slyšené stanice
+
+Přehled 32 stanic po filtraci a deduplikaci RF, řazení, přímý příjem a vzdálenost od QTH. Mapa a přehled používají poslední známou polohu a symbol z běžných nebo komprimovaných hlášení ! = / @. Mic-E zatím bez dekódování polohy. Offline PNG tabulky 24 px od [Hessu OH7LZB](https://github.com/hessu/aprs-symbols), viz [autoři a licence](APRS-COPYRIGHT.md).
 
 ## 0.8 • Symboly APRS
 

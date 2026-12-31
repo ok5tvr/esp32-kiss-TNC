@@ -55,3 +55,30 @@ static inline void beacon_info(char *out,size_t cap,double lat,double lon,const 
     coord(a,lat,false);coord(b,lon,true);
     snprintf(out,cap,"!%s%c%s%c%s",a,sym[0],b,sym[1],comment);
 }
+
+// Station reports only: objects/items must not move their owner.
+static inline bool station_fix(const char *info,double *lat,double *lon,char sym[3]){
+    if(!*info||!strchr("!=/@",*info))return false;
+    size_t off=strchr("/@",*info)?8:1;
+    if(strlen(info)<off+13)return false;
+    const char *s=info+off;
+    double a,b;
+    char code[3]={0};
+    if(position(info,&a,&b)){
+        code[0]=s[8];code[1]=s[18];
+    }else{
+        // Compressed APRS uses a..j for numeric overlays.
+        if(!strchr("/\\ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghij",s[0]))return false;
+        code[0]=(s[0]>='a')?'0'+s[0]-'a':s[0];code[1]=s[9];
+        unsigned y=0,x=0;
+        for(int i=1;i<=8;i++){
+            if(s[i]<33||s[i]>123)return false;
+            if(i<=4)y=y*91+s[i]-33;
+            else x=x*91+s[i]-33;
+        }
+        a=90-y/380926.0;b=x/190463.0-180;
+        if(fabs(a)>90||fabs(b)>180)return false;
+    }
+    if(!aprs_symbol(code))return false;
+    *lat=a;*lon=b;memcpy(sym,code,3);return true;
+}

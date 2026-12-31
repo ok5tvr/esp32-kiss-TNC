@@ -85,7 +85,7 @@ static bool write_all(int fd,const char *s){
 }
 static void session(int fd){
     char buf[256],line[520];
-    snprintf(buf,sizeof buf,"user %s pass %s vers OK5TVR 0.8\r\n",cfg.call,cfg.pass);
+    snprintf(buf,sizeof buf,"user %s pass %s vers OK5TVR 0.9\r\n",cfg.call,cfg.pass);
     status="Přihlášení";
     if(!write_all(fd,buf))return;
     unsigned start=now(),last=start,ping=start,k=0;
@@ -263,9 +263,15 @@ static esp_err_t api(httpd_req_t *r){
     xSemaphoreTake(lock,portMAX_DELAY);
     cJSON_AddStringToObject(j,"sample",sample);
     for(int k=0;k<32;k++){
-        Station *v=&stations[k];if(!v->mapped)continue;
+        Station *v=&stations[k];if(!v->packets)continue;
         cJSON *obj=cJSON_CreateObject();cJSON_AddItemToArray(list,obj);
         cJSON_AddStringToObject(obj,"call",v->call);
+        cJSON_AddNumberToObject(obj,"age",now()-v->last);
+        cJSON_AddNumberToObject(obj,"packets",v->packets);
+        cJSON_AddBoolToObject(obj,"direct",v->last_direct);
+        if(!v->mapped)continue;
+        cJSON_AddStringToObject(obj,"sym",v->sym);
+        cJSON_AddNumberToObject(obj,"fixage",now()-v->fix);
         cJSON_AddNumberToObject(obj,"lat",v->lat);cJSON_AddNumberToObject(obj,"lon",v->lon);
     }
     for(unsigned k=0;k<mi&&k<16;k++)cJSON_AddItemToArray(mail,cJSON_CreateString(messages[(mi-1-k)%16]));

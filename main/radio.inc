@@ -6,7 +6,7 @@
 static QueueHandle_t outgoing;
 static atomic_uint txok,txfail;
 static atomic_bool updating;
-typedef struct {char call[10];unsigned direct,net;double lat,lon;bool mapped;} Station;
+typedef struct {char call[10];unsigned direct,net;double lat,lon;bool mapped,last_direct;char sym[3];unsigned packets,last,fix;} Station;
 static Station stations[32];
 static unsigned index_next;
 static char messages[16][128];
@@ -84,8 +84,8 @@ static bool from_rf(Frame *f,const uint8_t *p,size_t n){
     xSemaphoreTake(lock,portMAX_DELAY);
     Station *v=station(src,true);
     if(direct)v->direct=now()+1;
-    double lat,lon;
-    if(position(info,&lat,&lon)){v->mapped=true;v->lat=lat;v->lon=lon;}
+    v->last=now();v->last_direct=direct;v->packets++;
+    if(station_fix(info,&v->lat,&v->lon,v->sym)){v->mapped=true;v->fix=v->last;}
     if(target(info,dest))remember("RF",src,info);
     xSemaphoreGive(lock);
 
