@@ -1,4 +1,20 @@
-# OK5TVR • ESP32-S3 KISS TNC 0.4
+# OK5TVR • ESP32-S3 KISS TNC 0.5
+
+## 0.5 • Telemetrie APRS
+
+Z 0.4 použij v sekci Aktualizace OTA soubor svého profilu, například dratek-ota.bin. Nastavení 0.4 včetně dříve povoleného vysílání zůstává, oba nové výstupy telemetrie jsou vypnuté. Po restartu obnov web (Ctrl+F5). V Nastavení zvol interval 5–180 min (výchozí 30) a cestu. Pro přímý přenos do APRS-IS zapni iGate. Pro rádio povol RF TX. Pokud zvolíš obě cesty, může na APRS-IS dorazit stejný vzorek přímo i přes okolní bránu.
+
+První zpráva T# přijde na řadu po 60 s. PARM, UNIT, EQNS a BITS se posílají s odstupem 15 s od 75. sekundy, znovu po 12 hodinách. Odeslat vzorek vyžádá T# ihned a posune další interval. Při výpadku obou cest zkouší firmware další pokus po minutě. Na nedostupnou cestu se vzorek zpětně nedoplňuje. Pořadí 000–999 začíná po restartu od nuly.
+
+| Kanál | Význam |
+| --- | --- |
+| RX | Přijaté platné RF pakety po filtraci a potlačení duplicit |
+| TX | Úspěšné zápisy KISS do USB, včetně telemetrie |
+| IS | Řádky paketů zapsané do TCP včetně přímé telemetrie |
+| Heap | Volná interní paměť v KiB |
+| WiFi | Absolutní hodnota RSSI domácí Wi-Fi, EQNS převede na záporné dBm. 0 znamená nedostupný údaj. |
+
+První tři hodnoty jsou přírůstky od posledního zařazení vzorku. Maximum každého kanálu je 255. Osm bitů zleva označuje USB s DTR, IP domácí sítě, ověřené APRS-IS, povolení TX, WIDE1-1, WIDE2-1, IS → RF a automatický beacon. Jednička znamená aktivní stav. Počítadla telemetrie na webu udávají počet vzorků vložených do front pro daný výstup. Nejde o potvrzení příjmu.
 
 Quansheng UV-K1(8) s Fusion 7.0.0 v režimu KISS TNC. Webové ovládání, Wi-Fi, USB Host CDC-ACM, APRS iGate a digipeater. ESP32-C5 nemá potřebný USB Host.
 
