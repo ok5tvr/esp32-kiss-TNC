@@ -1,8 +1,12 @@
-# OK5TVR • ESP32-S3 KISS TNC 0.9
+# OK5TVR • ESP32-S3 KISS TNC 0.10
+
+## 0.10 • Mic-E a pohyb
+
+Přehled RF zobrazuje rychlost v km/h, kurz pohybu ve stupních se světovou stranou a výšku v metrech. Dekóduje Mic-E (aktuální i starší GPS data), běžné i komprimované polohy, výšku z Mic-E a /A=. U Mic-E s omezenou přesností ukazuje střed oblasti. Údaje patří k poslední poloze. Nová poloha bez některého údaje ho vymaže, zpráva bez polohy ho zachová. Pomlčka znamená chybějící údaj.
 
 ## 0.9 • Slyšené stanice
 
-Přehled 32 stanic po filtraci a deduplikaci RF, řazení, přímý příjem a vzdálenost od QTH. Mapa a přehled používají poslední známou polohu a symbol z běžných nebo komprimovaných hlášení ! = / @. Mic-E zatím bez dekódování polohy. Offline PNG tabulky 24 px od [Hessu OH7LZB](https://github.com/hessu/aprs-symbols), viz [autoři a licence](APRS-COPYRIGHT.md).
+Přehled 32 stanic po filtraci a deduplikaci RF, řazení, přímý příjem a vzdálenost od QTH. Mapa a přehled používají poslední známou polohu a symbol z běžných nebo komprimovaných hlášení ! = / @. Offline PNG tabulky 24 px od [Hessu OH7LZB](https://github.com/hessu/aprs-symbols), viz [autoři a licence](APRS-COPYRIGHT.md).
 
 ## 0.8 • Symboly APRS
 
@@ -75,7 +79,7 @@ Quansheng UV-K1(8) s Fusion 7.0.0 v režimu KISS TNC. Webové ovládání, Wi-Fi
 - Vlastní zprávy a beacon jdou přímo na RF bez cesty. Adresované zprávy jsou jednorázové bez automatických ACK a opakování. Historie uchovává 16 zpráv. USB TX znamená předání TNC, skutečné vysílání kontroluj druhým přijímačem. Odstup mezi rámci je nejméně 4 s. Fronta pojme 4 rámce a po 15 s je zahodí.
 - RF → IS posílá přes ověřené přihlášení. IS → RF vyžaduje současně RF TX a oba směry. Přenáší jen adresované zprávy v zapouzdření třetí strany pro stanice přímo slyšené do 30 minut. Blokuje místní odesílatele, příjemce zaznamenané přes internet, zakázané cesty a opakované zprávy. Rozhoduje podle aktuální paměti a dostupného datového toku serveru. Po restartu je paměť prázdná.
 - Poloha v desetinných stupních, západ a jih záporně. Zadej dvojici tabulka/symbol, například /# nebo /-. Automatický beacon se poprvé zařadí 30 s po připojení TNC, další po 5–180 min. Komentář má nejvýše 50 bajtů.
-- Mapa je lokální souřadnicová síť s odkazy do OpenStreetMap. Uchovává poslední polohy v tabulce 32 stanic. Podporuje nekomprimované APRS polohy !, =, / a @ bez nejednoznačnosti. Mic-E a komprimované formáty se na mapě nezobrazí.
+- Mapa je lokální souřadnicová síť s odkazy do OpenStreetMap. Uchovává poslední polohy v tabulce 32 stanic. Podporuje nekomprimované APRS polohy !, =, / a @ bez nejednoznačnosti. Podporuje také komprimované polohy a Mic-E.
 - Testování začni s vypnutým TX a klávesou 2. Před zapnutím automatických funkcí ověř ruční beacon druhým přijímačem. Zprávy používej ideálně v ASCII.
 
 Připojuj pouze testovanou stanici. Otevírá pouze 36B7:FFFF, rozhraní 0. VID/PID identifikuje typ zařízení, nikoli spuštěnou aplikaci.

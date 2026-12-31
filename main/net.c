@@ -85,7 +85,7 @@ static bool write_all(int fd,const char *s){
 }
 static void session(int fd){
     char buf[256],line[520];
-    snprintf(buf,sizeof buf,"user %s pass %s vers OK5TVR 0.9\r\n",cfg.call,cfg.pass);
+    snprintf(buf,sizeof buf,"user %s pass %s vers OK5TVR 0.10\r\n",cfg.call,cfg.pass);
     status="Přihlášení";
     if(!write_all(fd,buf))return;
     unsigned start=now(),last=start,ping=start,k=0;
@@ -272,6 +272,11 @@ static esp_err_t api(httpd_req_t *r){
         if(!v->mapped)continue;
         cJSON_AddStringToObject(obj,"sym",v->sym);
         cJSON_AddNumberToObject(obj,"fixage",now()-v->fix);
+        if(isfinite(v->motion.kmh))cJSON_AddNumberToObject(obj,"kmh",v->motion.kmh);
+        if(isfinite(v->motion.course))cJSON_AddNumberToObject(obj,"course",v->motion.course);
+        if(isfinite(v->motion.metres))cJSON_AddNumberToObject(obj,"alt",v->motion.metres);
+        if(v->motion.mice)cJSON_AddBoolToObject(obj,"mice",true);
+        if(v->motion.ambiguous)cJSON_AddBoolToObject(obj,"approx",true);
         cJSON_AddNumberToObject(obj,"lat",v->lat);cJSON_AddNumberToObject(obj,"lon",v->lon);
     }
     for(unsigned k=0;k<mi&&k<16;k++)cJSON_AddItemToArray(mail,cJSON_CreateString(messages[(mi-1-k)%16]));

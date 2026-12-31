@@ -1,4 +1,5 @@
 #include "main/tx.h"
+#include "main/motion.h"
 #include <assert.h>
 int main(void){
     Tx t;
@@ -23,6 +24,39 @@ int main(void){
     put_addr(p+15,"WIDE2-2",1);assert(!digi_build(&t,p,sizeof p,"OK5TVR",(DigiPolicy){.fill=true,.last_two=true},&key));
     double a,b;char s[32];
     char icon[3];
+    Motion motion;
+    // APRS101 chapter 10, 112 degrees 07.74 W, 20 knots, 251 degrees.
+    assert(report_fix("T4SQPP","\x60(_fn\"Oj/\"4T}\r\n",&a,&b,icon,&motion));
+    assert(fabs(a-(44+31./60))<1e-6&&fabs(b+112.129)<1e-6&&!strcmp(icon,"/j"));
+    assert(motion.mice&&fabs(motion.kmh-37.04)<1e-6&&motion.course==251&&motion.metres==61);
+    assert(report_fix("T4SQZZ","'(_fn\"Oj/>\"4T}",&a,&b,icon,&motion));
+    assert(motion.ambiguous&&motion.metres==61&&fabs(b+112.125)<1e-6);
+    assert(!report_fix("T4SQZZ","'(_fn\r\n",&a,&b,icon,&motion));
+    assert(!report_fix("BAD!XX","'(_fn\"Oj/",&a,&b,icon,&motion));
+    assert(report_fix("APRS","!4945.00N/01322.80E>090/010/A=001000",&a,&b,icon,&motion));
+    assert(motion.course==90&&fabs(motion.kmh-18.52)<1e-6&&fabs(motion.metres-304.8)<1e-6);
+    assert(report_fix("APRS","!4945.00N/01322.80E>000/000",&a,&b,icon,&motion));
+    assert(isnan(motion.course)&&motion.kmh==0&&isnan(motion.metres));
+    assert(report_fix("APRS","!4945.00N/01322.80E_312/023",&a,&b,icon,&motion));
+    assert(isnan(motion.course)&&isnan(motion.kmh));
+    assert(report_fix("APRS","!/!!!!!!!!>!!1",&a,&b,icon,&motion));
+    assert(fabs(motion.metres-0.3048)<1e-6&&isnan(motion.kmh));
+    assert(report_fix("APRS","!/!!!!!!!!>7\"!",&a,&b,icon,&motion));
+    assert(motion.course==88&&fabs(motion.kmh-0.14816)<1e-6);
+    // Same conversion as from_rf(), including destination SSID and qAO.
+    uint8_t raw[64]={0};
+    put_addr(raw+1,"T4SQPP-2",128);put_addr(raw+8,"OK1ABC-9",1);
+    raw[15]=3;raw[16]=240;
+    const char payload[]="\x60(_fn\"Oj/\"4T}";
+    memcpy(raw+17,payload,sizeof payload-1);
+    Frame rx;
+    assert(convert(&rx,raw,17+sizeof payload-1,"OK5TVR"));
+    assert(report_fix(strchr(rx.line,'>')+1,strchr(rx.line,':')+1,&a,&b,icon,&motion));
+    assert(motion.course==251&&motion.metres==61&&fabs(b+112.129)<1e-6);
+    // East longitude, south latitude, 0 m and no motion extension.
+    assert(report_fix("APRS","!4945.00S101322.80E#/A=000000",&a,&b,icon,&motion));
+    assert(a<0&&b>0&&motion.metres==0&&isnan(motion.kmh));
+    puts("PASS: Mic-E AX.25, movement, altitude, compressed, weather");
     assert(station_fix("!4945.00N101322.80E#",&a,&b,icon)&&!strcmp(icon,"1#"));
     assert(station_fix("@031230z4945.00NR01322.80E&",&a,&b,icon)&&!strcmp(icon,"R&"));
     assert(station_fix("!b!!!!!!!!#   ",&a,&b,icon)&&!strcmp(icon,"1#")&&a==90&&b==-180);

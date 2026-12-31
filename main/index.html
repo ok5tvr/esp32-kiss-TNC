@@ -3,6 +3,9 @@
 <style>
 a{color:#74e9d1;text-underline-offset:3px}
 #order{display:block;width:100%;padding:10px;background:#0b1521;color:white;border:1px solid #456078;border-radius:7px;margin-top:5px}
+.heardRow .movement{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:center;color:#e3effb;font-variant-numeric:tabular-nums}
+.movement b{font-size:12px;border:1px solid #33766f;padding:2px 6px;border-radius:6px}
+@media(max-width:750px){.heardRow .movement{grid-column:1/-1;justify-content:space-between;gap:5px}}
 #heardRows{max-height:430px;overflow:auto;margin:12px 0}
 .heardRow{display:grid;grid-template-columns:38px 1.4fr repeat(5,1fr);align-items:center;gap:8px;padding:10px 4px;border-top:1px solid #31465c;font-variant-numeric:tabular-nums}
 .heardRow small{display:block;font-size:12px}
@@ -19,7 +22,7 @@ a{color:#74e9d1;text-underline-offset:3px}
 #preview{font:15px monospace;overflow-wrap:anywhere;margin:5px 0 16px;color:#61e0c3}
 *{box-sizing:border-box}body{margin:0 auto;padding:24px 16px;max-width:1020px;background:#0b1521;color:#eef6ff;font:15px/1.5 system-ui}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #334357;padding-bottom:18px}h1{font-size:23px;margin:0}b,summary{color:#61e0c3}small,label{color:#afc3d9}section,details,article{background:#142438;border:1px solid #2a4057;border-radius:12px;padding:18px;margin:16px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}article{margin:0;padding:13px}article strong{display:block;font-size:21px}input,button{padding:11px;font:inherit;border:1px solid #49627c;background:#0b1521;color:white;border-radius:7px;max-width:100%}input:not([type=checkbox]){width:100%;margin-top:5px}button{background:#61e0c3;color:#0b1521;font-weight:650;border:none;cursor:pointer}summary{cursor:pointer;font-weight:bold}p{margin:12px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.7 monospace;color:#c2d9ed}#msg{color:#ffd587}form .grid{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin:16px 0}#auth{max-width:390px;margin:48px auto}
 </style>
-<header><h1><b>OK5TVR</b> / APRS iGate</h1><small>UV-K1 • KISS • v0.9</small></header>
+<header><h1><b>OK5TVR</b> / APRS iGate</h1><small>UV-K1 • KISS • v0.10</small></header>
 <p id="msg" role="status"></p>
 <section id="auth"><form id="login"><label>Klíč ze sériového monitoru<input required type="password" id="key" autocomplete="current-password"></label><p><button>Přihlásit se</button></p></form></section>
 <main hidden id="dash">
@@ -130,6 +133,20 @@ function heardList(d){
   cell(p.sym||'Bez polohy',call);cell('Příjem',p.direct?'Přímo':'Přes digi');
   cell('Před',elapsed(p.age));cell('Pakety',p.packets);
   cell('Od QTH',isFinite(km)?km.toFixed(1)+' km':'—');cell('Stáří polohy',mapped(p)?elapsed(p.fixage):'—');
+  if(mapped(p)){
+   const line=document.createElement('div');line.className='movement';
+   const finite=Number.isFinite;
+   const rose=['S','SSV','SV','VSV','V','VJV','JV','JJV','J','JJZ','JZ','ZJZ','Z','ZSZ','SZ','SSZ'];
+   function measure(name,value){
+    const part=document.createElement('span'),hint=document.createElement('small');
+    hint.textContent=name;part.append(hint,value);line.append(part);
+   }
+   measure('Rychlost',finite(p.kmh)?p.kmh.toLocaleString('cs-CZ',{maximumFractionDigits:1})+' km/h':'—');
+   measure('Kurz',finite(p.course)?p.course+'° '+rose[Math.round(p.course/22.5)%16]:'—');
+   measure('Nadm. výška',finite(p.alt)?Math.round(p.alt)+' m':'—');
+   if(p.mice){const tag=document.createElement('b');tag.textContent=p.approx?'Mic-E • přibližně':'Mic-E';line.append(tag)}
+   row.append(line);
+  }
   rows.append(row);
  }
 }

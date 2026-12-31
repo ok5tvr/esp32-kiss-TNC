@@ -65,7 +65,7 @@ void pump_tx(cdc_acm_dev_hdl_t);
 void purge_tx(void);
 void app_main(void){
     network_start();
-    puts("OK5TVR S3 KISS v0.9");
+    puts("OK5TVR S3 KISS v0.10");
 #ifdef OK5TVR_OTG_BOARD
     puts("Espressif USB-OTG: USB_DEV supply");
     output(GPIO_NUM_17,0);output(GPIO_NUM_13,0);
