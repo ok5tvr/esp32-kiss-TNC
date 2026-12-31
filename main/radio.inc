@@ -1,3 +1,5 @@
+#include "bulletins.h"
+static Board board;
 #include "tx.h"
 #include "motion.h"
 #include "usb/usb_host.h"
@@ -126,7 +128,7 @@ static bool from_rf(Frame *f,const uint8_t *p,size_t n){
     Route route;
     if(route_read(&route,p,n))cover_rx(&route,fix,v->lat,v->lon);
     if(fix){v->fix_direct=direct;v->mapped=true;v->fix=v->last;}
-    if(target(info,dest))remember("RF",src,info);
+    if(!bulletin_store(&board,src,info,"RF",now())&&target(info,dest))remember("RF",src,info);
     xSemaphoreGive(lock);
 
     return true;
@@ -143,6 +145,9 @@ static void internet(char *line){
     xSemaphoreTake(lock,portMAX_DELAY);
     Station *src=station(line,false);
     if(net&&src)src->net=now()+1;
+    if(bulletin_store(&board,line,info,"APRS-IS",now())){
+        xSemaphoreGive(lock);return;
+    }
     Station *to=msg?station(dest,false):NULL;
     bool allow=to&&recent(to->direct)&&!recent(to->net)&&(!src||!recent(src->direct));
     if(msg&&(!strcmp(dest,cfg.call)||allow))remember("IS",line,info);

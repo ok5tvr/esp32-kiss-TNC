@@ -1,4 +1,10 @@
-# OK5TVR • ESP32-S3 KISS TNC 0.12
+# OK5TVR • ESP32-S3 KISS TNC 0.13
+
+## 0.13 • Bulletiny / Bulletins
+
+Samostatná záložka vedle Zpráv rozlišuje obecné bulletiny BLN0–9, skupiny (např. BLN4WX) a oznámení BLNA–Z. Zobrazuje posledních 16 položek v RAM podle odesílatele a adresy. Opakování stejného textu aktualizuje čas a zdroj, nový text nahradí předchozí. Číslo v nabídce zmizí po otevření všech bulletinů. Přijímá RF a bulletiny doručené připojeným serverem APRS-IS. Filtr serveru se nemění. Nepřenáší je z IS na RF. TX označuje vlastní rámec přijatý do fronty.
+
+The Bulletins tab separates general and group bulletins and announcements from messages. It keeps up to 16 entries in RAM, keyed by sender and addressee. Repeats refresh the last source and time. Only bulletins actually delivered by the APRS-IS server are shown, with no change to the server filter and no bulletin forwarding from IS to RF.
 
 ## 0.12 • Web CS / EN
 

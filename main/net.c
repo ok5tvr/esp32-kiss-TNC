@@ -89,7 +89,7 @@ static bool write_all(int fd,const char *s){
 }
 static void session(int fd){
     char buf[256],line[520];
-    snprintf(buf,sizeof buf,"user %s pass %s vers OK5TVR 0.12\r\n",cfg.call,cfg.pass);
+    snprintf(buf,sizeof buf,"user %s pass %s vers OK5TVR 0.13\r\n",cfg.call,cfg.pass);
     status="Přihlášení";
     if(!write_all(fd,buf))return;
     unsigned start=now(),last=start,ping=start,k=0;
@@ -239,7 +239,7 @@ static esp_err_t api(httpd_req_t *r){
                 field(j,"msg",msg,sizeof msg,false)&&*msg&&!strpbrk(msg,"{|~")){
                 snprintf(info,sizeof info,":%-9s:%s",dest,msg);
                 ok=send_info(info,"Message");
-                if(ok){xSemaphoreTake(lock,portMAX_DELAY);remember("TX",cfg.call,info);xSemaphoreGive(lock);}
+                if(ok){xSemaphoreTake(lock,portMAX_DELAY);if(!bulletin_store(&board,cfg.call,info,"TX",now()))remember("TX",cfg.call,info);xSemaphoreGive(lock);}
             }
             cJSON_Delete(j);
             if(!ok)return httpd_resp_send_err(r,HTTPD_400_BAD_REQUEST,"TX");
@@ -308,6 +308,18 @@ static esp_err_t api(httpd_req_t *r){
         cJSON_AddNumberToObject(obj,"lat",v->lat);cJSON_AddNumberToObject(obj,"lon",v->lon);
     }
     for(unsigned k=0;k<mi&&k<16;k++)cJSON_AddItemToArray(mail,cJSON_CreateString(messages[(mi-1-k)%16]));
+    cJSON *bulletins=cJSON_AddArrayToObject(j,"bulletins");
+    for(unsigned i=0;i<board.count;i++){
+        const Bulletin *b=board.rows+i;
+        cJSON *row=cJSON_CreateObject();
+        cJSON_AddItemToArray(bulletins,row);
+        cJSON_AddStringToObject(row,"sender",b->sender);
+        cJSON_AddStringToObject(row,"id",b->id);
+        cJSON_AddStringToObject(row,"text",b->text);
+        cJSON_AddStringToObject(row,"via",b->via);
+        cJSON_AddNumberToObject(row,"age",now()-b->at);
+        cJSON_AddNumberToObject(row,"serial",b->serial);
+    }
     for(unsigned i=0;i<12&&i<head;i++)cJSON_AddItemToArray(a,cJSON_CreateString(history[(head-1-i)%12]));
     xSemaphoreGive(lock);
     char *body=cJSON_PrintUnformatted(j);cJSON_Delete(j);
