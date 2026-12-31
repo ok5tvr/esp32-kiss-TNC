@@ -1,5 +1,9 @@
 cmake_minimum_required(VERSION 3.16)
 set(COMPONENTS main)
+# PlatformIO needs this generated target to discover C, C++ and ASM flags.
+if(EXISTS "$ENV{IDF_PATH}/components/__pio_env/CMakeLists.txt")
+    list(APPEND COMPONENTS __pio_env)
+endif()
 if(OK5TVR_N16R8 OR "$ENV{PIOENV}" STREQUAL "dratek")
     set(SDKCONFIG_DEFAULTS "defaults.n16r8")
 endif()
