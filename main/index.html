@@ -3,24 +3,45 @@
 <style>
 *{box-sizing:border-box}body{margin:0 auto;padding:24px 16px;max-width:1020px;background:#0b1521;color:#eef6ff;font:15px/1.5 system-ui}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #334357;padding-bottom:18px}h1{font-size:23px;margin:0}b,summary{color:#61e0c3}small,label{color:#afc3d9}section,details,article{background:#142438;border:1px solid #2a4057;border-radius:12px;padding:18px;margin:16px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}article{margin:0;padding:13px}article strong{display:block;font-size:21px}input,button{padding:11px;font:inherit;border:1px solid #49627c;background:#0b1521;color:white;border-radius:7px;max-width:100%}input:not([type=checkbox]){width:100%;margin-top:5px}button{background:#61e0c3;color:#0b1521;font-weight:650;border:none;cursor:pointer}summary{cursor:pointer;font-weight:bold}p{margin:12px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.7 monospace;color:#c2d9ed}#msg{color:#ffd587}form .grid{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin:16px 0}#auth{max-width:390px;margin:48px auto}
 </style>
-<header><h1><b>OK5TVR</b> / APRS iGate</h1><small>UV-K1 • RX ONLY • v0.3</small></header>
+<header><h1><b>OK5TVR</b> / APRS iGate</h1><small>UV-K1 • KISS • v0.4</small></header>
 <p id="msg" role="status"></p>
 <section id="auth"><form id="login"><label>Klíč ze sériového monitoru<input required type="password" id="key" autocomplete="current-password"></label><p><button>Přihlásit se</button></p></form></section>
 <main hidden id="dash">
 <section class="row"><div>USB <b id="usb"></b></div><div>Wi-Fi <b id="ip"></b></div><div>APRS-IS <b id="is"></b></div><small id="up"></small></section>
 <div class="grid" id="cards"></div>
 <section><div class="row"><strong>Provoz stanice</strong><small>Posledních 12 událostí • sekundy od startu</small></div><pre id="log"></pre></section>
+<section><div class="row"><strong>APRS zprávy</strong><b id="txstate"></b></div>
+<pre id="mail"></pre><form id="sendform"><div class="grid"><label>Adresát<input name="dest" maxlength="9" required placeholder="OK1ABC-9"></label>
+<label>Text • max. 67 B<input name="msg" required maxlength="67"></label></div>
+<button>Odeslat na RF</button> <button type="button" id="beacon">Vyslat polohu</button></form><p id="result"></p></section>
+<details open><summary>Mapa stanic • přijaté polohy</summary>
+<canvas id="map" width="900" height="420" style="width:100%;margin-top:12px;background:#0b1521"></canvas>
+<small>Sever nahoře • místní projekce • kliknutím na značku otevřeš OpenStreetMap</small>
+<div id="points" class="row"></div></details>
 <details id="settings"><summary>Nastavení sítě a iGate</summary><form id="cfg">
 <div class="grid"><label>Wi-Fi 2,4 GHz • SSID<input name="ssid" required maxlength="32"></label><label>Heslo Wi-Fi<input name="pwd" type="password" minlength="8" maxlength="63" autocomplete="new-password"></label>
 <label>Volací značka včetně SSID<input name="call" placeholder="OK5TVR-10" maxlength="9"></label><label>APRS-IS passcode<input type="password" name="pass" inputmode="numeric" maxlength="5" autocomplete="new-password"></label>
 <label>Server APRS-IS<input name="host" required maxlength="80"></label><label>TCP port<input name="port" type="number" required min="1" max="65535"></label></div>
 <label><input name="enabled" type="checkbox"> Odesílat přijaté pakety na APRS-IS</label>
+<h3>Vysílání přes Quansheng</h3>
+<p><label><input type="checkbox" name="tx"> Povolit RF TX včetně ručních zpráv</label></p>
+<div class="grid"><label><input type="checkbox" name="w1"> DIGI WIDE1-1</label><label><input type="checkbox" name="w2"> DIGI WIDE2-1</label>
+<label><input type="checkbox" name="down"> APRS-IS → RF • lokální zprávy</label></div>
+<p><small>Pro obousměrný iGate zapni oba směry. Nepoužívej současně DIGI v rádiu.</small></p>
+<h3>Poloha a beacon</h3><label><input type="checkbox" name="loc"> Používat zadanou polohu</label>
+<div class="grid">
+<label>Šířka • sever +<input name="lat" type="number" step="any" min="-90" max="90" required></label>
+<label>Délka • východ +<input name="lon" type="number" step="any" min="-180" max="180" required></label>
+<label>Tabulka a symbol APRS<input name="sym" minlength="2" maxlength="2" required></label>
+<label>Komentář • 50 B<input name="comment" maxlength="50"></label>
+<label>Interval v minutách<input name="minutes" type="number" min="5" max="180" required></label>
+<label><input name="auto_bc" type="checkbox"> Automatický beacon na RF</label></div>
 <p><small>Prázdné heslo a passcode zachovají uložené hodnoty. Nastavuj pouze v důvěryhodné síti.</small></p>
 <button>Uložit a restartovat</button></form></details>
-</main><script>
+<details><summary>Aktualizace OTA</summary><form id="update"><p>Pouze soubor profilu *-ota.bin. Aktualizuj v důvěryhodné síti.</p><input type="file" id="file" required accept=".bin"><button>Nahrát</button><p id="progress"></p></form></details></main><script>
 const el=id=>document.getElementById(id), fields=el('cfg').elements;
 let token='',timer,init=true;
-const counters={total:'KISS rámce',tests:'USB testy',sent:'Odesláno',duplicates:'Duplicity',blocked:'Filtrováno',dropped:'Neodesláno'};
+const counters={txok:'USB TX',txfail:'TX chyby',total:'KISS rámce',tests:'USB testy',sent:'Odesláno',duplicates:'Duplicity',blocked:'Filtrováno',dropped:'Neodesláno'};
 for(const [id,title] of Object.entries(counters))el('cards').insertAdjacentHTML('beforeend','<article><small>'+title+'</small><strong id="'+id+'"></strong></article>');
 async function refresh(){
  clearTimeout(timer);
@@ -29,7 +50,9 @@ async function refresh(){
  if(r.status===403){el('msg').textContent='Neplatný klíč.';el('auth').hidden=false;el('dash').hidden=true;return}
  if(!r.ok)throw Error();
  const d=await r.json();el('msg').textContent='';el('auth').hidden=true;el('dash').hidden=false;
- if(init){for(const k of ['ssid','host','port','call'])fields[k].value=d[k];fields.enabled.checked=d.enabled;el('settings').open=!d.ssid;init=false}
+ if(init){for(const k of ['ssid','host','port','call','lat','lon','sym','comment','minutes'])fields[k].value=d[k];for(const k of flags)fields[k].checked=d[k];el('settings').open=!d.ssid;init=false}
+ draw(d);el('mail').textContent=d.mail.join('\n')||'Žádné zprávy';el('txstate').textContent=d.tx?'TX POVOLENO':'TX VYPNUTO';
+ for(const b of document.querySelectorAll('#sendform button'))b.disabled=!d.tx||d.usb!==1;
  for(const k in counters)el(k).textContent=d[k];
  el('ip').textContent=d.ip==='0.0.0.0'?'Odpojeno':d.ip;el('is').textContent=d.is;
  el('usb').textContent=d.usb===1?'DTR aktivní':d.usb===-1?'Chyba DTR':'Čekám na rádio';
@@ -40,10 +63,41 @@ async function refresh(){
 el('login').onsubmit=e=>{e.preventDefault();token=el('key').value.trim();refresh()};
 el('cfg').onsubmit=async e=>{
  e.preventDefault();clearTimeout(timer);
- const d=Object.fromEntries(new FormData(e.target));d.call=d.call.toUpperCase().trim();d.port=Number(d.port);d.enabled=fields.enabled.checked;
+ const d=Object.fromEntries(new FormData(e.target));d.call=d.call.toUpperCase().trim();d.port=Number(d.port);for(const k of flags)d[k]=fields[k].checked;
+ for(const k of ['lat','lon','minutes'])d[k]=Number(d[k]);
+ if(d.tx&&!confirm('Povolit vysílání na RF s uvedenou značkou a nastavením?')){refresh();return}
  try{const r=await fetch('/api',{method:'POST',headers:{'X-Key':token,'Content-Type':'application/json'},body:JSON.stringify(d)});
  if(!r.ok)throw Error();el('msg').textContent='Uloženo. Po restartu se znovu připoj k Wi-Fi.';init=true;fields.pwd.value=fields.pass.value='';
  }catch{el('msg').textContent='Uložení selhalo. Zkontroluj síť, heslo, značku a passcode.'}
  window.scrollTo(0,0);timer=setTimeout(refresh,8000)
+}
+const flags=['enabled','tx','w1','w2','down','loc','auto_bc'];
+function draw(d){
+ const points=[...d.stations];if(d.loc)points.unshift({call:d.call||'QTH',lat:d.lat,lon:d.lon,own:true});
+ const ctx=el('map').getContext('2d');ctx.clearRect(0,0,900,420);ctx.font='20px system-ui';ctx.fillStyle='#afc3d9';
+ el('points').replaceChildren();if(!points.length){ctx.fillText('Čekám na polohový paket APRS…',28,54);return}
+ const a=points.map(p=>p.lat),b=points.map(p=>p.lon),y=(Math.min(...a)+Math.max(...a))/2,x=(Math.min(...b)+Math.max(...b))/2,c=Math.cos(y*Math.PI/180);
+ const scale=Math.min(640/Math.max(.01,(Math.max(...b)-Math.min(...b))*c),310/Math.max(.01,Math.max(...a)-Math.min(...a)));
+ ctx.strokeStyle='#29465e';ctx.beginPath();
+ for(let i=0;i<900;i+=60){ctx.moveTo(i,0);ctx.lineTo(i,420);ctx.moveTo(0,i);ctx.lineTo(900,i)}ctx.stroke();
+ ctx.fillText('N ↑     1 dílek ≈ '+(60*111.2/scale).toFixed(2)+' km',16,26);
+ for(const p of points){
+ const u=450+(p.lon-x)*scale*c,v=210-(p.lat-y)*scale;
+ ctx.fillStyle=p.own?'#ffd587':'#61e0c3';ctx.beginPath();ctx.arc(u,v,7,0,7);ctx.fill();ctx.fillText(p.call,u+10,v-8);
+ const l=document.createElement('a');l.href='https://www.openstreetmap.org/?mlat='+p.lat+'&mlon='+p.lon+'#map=13/'+p.lat+'/'+p.lon;
+ l.textContent=p.call;l.style.color=ctx.fillStyle;l.target='_blank';l.rel='noreferrer';el('points').append(l)}
+}
+async function post(data){
+ try{const r=await fetch('/send',{method:'POST',headers:{'X-Key':token},body:JSON.stringify(data)});
+ el('result').textContent=r.ok?'Ve frontě pro USB. Sleduj provoz stanice.':'Zkontroluj TX, rádio, polohu a formát zprávy.'}catch{el('result').textContent='Chyba spojení.'}
+}
+el('sendform').onsubmit=e=>{e.preventDefault();const m=Object.fromEntries(new FormData(e.target));m.dest=m.dest.trim().toUpperCase();post(m)};
+el('beacon').onclick=()=>post({beacon:true});
+el('update').onsubmit=async e=>{
+ e.preventDefault();const f=el('file').files[0];
+ if(!f.name.endsWith('-ota.bin')||!confirm('Nahrát '+f.name+' a restartovat? Ověř správný profil.'))return;
+ el('progress').textContent='Nahrávám…';
+ try{const r=await fetch('/ota',{method:'POST',headers:{'X-Key':token},body:f});
+ el('progress').textContent=r.ok?'Hotovo. Po restartu obnov stránku.':'Obraz odmítnut.'}catch{el('progress').textContent='Zkontroluj připojení a verzi po restartu.'}
 }
 </script></html>

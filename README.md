@@ -1,7 +1,23 @@
-# OK5TVR • USB KISS RX iGate 0.3
+# OK5TVR • ESP32-S3 KISS TNC 0.4
 
-Příjmová brána z rádia do APRS-IS pro ESP32-S3 a Quansheng UV-K1(8) s aktivní aplikací KISS TNC.
-ESP32-C5 nemá potřebný USB Host. Přenos pouze RF → APRS-IS, žádné vysílání do rádia.
+Quansheng UV-K1(8) s Fusion 7.0.0 v režimu KISS TNC. Webové ovládání, Wi-Fi, USB Host CDC-ACM, APRS iGate a digipeater. ESP32-C5 nemá potřebný USB Host.
+
+## Přechod z 0.3
+
+**První instalace 0.4 přes USB.** Zálohuj nastavení. Změnila se tabulka oddílů na dva 3 MiB sloty a otadata. Pro Drátek vyber artefakt OK5TVR-dratek a nahraj celý dratek.bin od adresy 0x0 přes UART. Zápis celého obrazu přepíše i NVS. Nový klíč najdeš na sériovém monitoru. Při aktualizaci přes PlatformIO před sestavením přesuň starý sdkconfig.dratek mimo projekt, odstraň vygenerovaný adresář .pio/build/dratek a ověř novou tabulku oddílů. Nepřenášej starý sdkconfig do nové verze.
+
+**Další aktualizace OTA** probíhají v sekci Aktualizace OTA. Použij jen soubor odpovídající profilu, například dratek-ota.bin. Ověř SHA256 z artefaktu. Při zápisu neodpojuj napájení. Kontroluje se formát aplikace, název projektu a profil. Firmware nemá kryptografický podpis ani automatický návrat po nezdařeném startu. Nech si dostupný UART pro obnovu. Nikdy nepoužívej web mimo důvěryhodnou síť.
+
+## Funkce a omezení
+
+- Po první instalaci je RF TX vypnutý. Po uložení nastavení zůstává volba v NVS i po restartu a OTA. Zapni pouze s vlastní oprávněnou značkou, volným SSID a na vhodné frekvenci. V rádiu povol TX a vypni další DIGI a beacon.
+- Vlastní zprávy a beacon jdou přímo na RF bez cesty. Adresované zprávy jsou jednorázové bez automatických ACK a opakování. Historie uchovává 16 zpráv. USB TX znamená předání TNC, skutečné vysílání kontroluj druhým přijímačem. Odstup mezi rámci je nejméně 4 s. Fronta pojme 4 rámce a po 15 s je zahodí.
+- DIGI nahradí první dosud nepoužitý WIDE1-1 nebo WIDE2-1 vlastní značkou s použitým bitem. Oba aliasy se zapínají samostatně. WIDE2-2 se nepřepisuje.
+- RF → IS posílá přes ověřené přihlášení. IS → RF vyžaduje současně RF TX a oba směry. Přenáší jen adresované zprávy v zapouzdření třetí strany pro stanice přímo slyšené do 30 minut. Blokuje místní odesílatele, příjemce zaznamenané přes internet, zakázané cesty a opakované zprávy. Rozhoduje podle aktuální paměti a dostupného datového toku serveru. Po restartu je paměť prázdná.
+- Poloha v desetinných stupních, západ a jih záporně. Zadej dvojici tabulka/symbol, například /# nebo /-. Automatický beacon se poprvé zařadí 30 s po připojení TNC, další po 5–180 min. Komentář má nejvýše 50 bajtů.
+- Mapa je lokální souřadnicová síť s odkazy do OpenStreetMap. Uchovává poslední polohy v tabulce 32 stanic. Podporuje nekomprimované APRS polohy !, =, / a @ bez nejednoznačnosti. Mic-E a komprimované formáty se na mapě nezobrazí.
+- Testování začni s vypnutým TX a klávesou 2. Před zapnutím automatických funkcí ověř ruční beacon druhým přijímačem. Zprávy používej ideálně v ASCII.
+
 Připojuj pouze testovanou stanici. Otevírá pouze 36B7:FFFF, rozhraní 0. VID/PID identifikuje typ zařízení, nikoli spuštěnou aplikaci.
 Vypni ve stanici automatický beacon a DIGI, pokud chceš čistě poslechový test.
 
@@ -38,7 +54,7 @@ Při použití přidané zásuvky nech nativní USB-C volné. Pro monitor a nahr
 
 ## Provoz
 Web obnovuje údaje každé 3 sekundy. Čítače jsou od startu, v paměti je 12 posledních událostí.
-RX ukazuje lokálně vytvořený řádek qAO (bez značky s náhradním LOCAL). IS a Odesláno znamenají zápis do TCP, nikoli potvrzení serveru.
+RX ukazuje lokálně vytvořený řádek qAO nebo qAR při zapnutém zpětném směru (bez značky s náhradním LOCAL). IS a Odesláno znamenají zápis do TCP, nikoli potvrzení serveru.
 Neposílá se test klávesy 2, neplatná data, NOCALL, RFONLY, NOGATE, TCPIP, TCPXX, obecné dotazy ani zapouzdřené pakety třetích stran. Přijímá jen KISS port 0, UI 03/F0, max. 256 B informačního pole. Duplicitní pakety se stejným zdrojem, cílem a obsahem se potlačují 30 s (posledních 48). Při výpadku se pakety nearchivují. Počet neodeslaných roste jen při povoleném iGate.
 Pravidla https://www.aprs-is.net/IGateDetails.aspx
 

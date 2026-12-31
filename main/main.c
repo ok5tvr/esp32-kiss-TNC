@@ -61,9 +61,11 @@ static void output(gpio_num_t pin,int value){
     ESP_ERROR_CHECK(gpio_set_level(pin,value));
 }
 #endif
+void pump_tx(cdc_acm_dev_hdl_t);
+void purge_tx(void);
 void app_main(void){
     network_start();
-    puts("OK5TVR S3 KISS RX v0.3");
+    puts("OK5TVR S3 KISS v0.4");
 #ifdef OK5TVR_OTG_BOARD
     puts("Espressif USB-OTG: USB_DEV supply");
     output(GPIO_NUM_17,0);output(GPIO_NUM_13,0);
@@ -77,14 +79,14 @@ void app_main(void){
     ESP_ERROR_CHECK(usb_host_install(&h));
     ESP_ERROR_CHECK(xTaskCreate(service,"usb",4096,NULL,5,NULL)==pdPASS?ESP_OK:ESP_ERR_NO_MEM);
     cdc_acm_host_driver_config_t driver={
-        .driver_task_stack_size=6144,.driver_task_priority=4,
+        .driver_task_stack_size=10240,.driver_task_priority=4,
         .xCoreID=0,.new_dev_cb=inspect};
     ESP_ERROR_CHECK(cdc_acm_host_install(&driver));
 #ifdef OK5TVR_OTG_BOARD
     output(GPIO_NUM_17,1);
 #endif
     cdc_acm_host_device_config_t cfg={
-        .connection_timeout_ms=5000,.in_buffer_size=512,.out_buffer_size=512,
+        .connection_timeout_ms=5000,.in_buffer_size=512,.out_buffer_size=768,
         .event_cb=event,.data_cb=rx};
     for(;;){
         puts("Waiting for Quansheng 36B7:FFFF (CDC IF0)...");
@@ -95,19 +97,20 @@ void app_main(void){
             vTaskDelay(pdMS_TO_TICKS(1000));continue;
         }
         printf("CDC OPEN OK session=%u\n",++connections);
-        // Fusion checks dtr_enable before serial_write. No RF or bulk OUT.
+        // Fusion checks dtr_enable before serial_write. TX requires explicit web opt-in.
         err=cdc_acm_host_set_control_line_state(dev,true,false);
         printf("DTR ON, RTS OFF: %s\n",esp_err_to_name(err));
         if(err==ESP_OK){
             usb_state=1;
             puts("Press 2 in KISS TNC for USB RX test");
-            xSemaphoreTake(gone,portMAX_DELAY);
+            while(!xSemaphoreTake(gone,pdMS_TO_TICKS(100)))pump_tx(dev);
         }else{
             usb_state=-1;
             puts("DTR failed, retrying...");
             vTaskDelay(pdMS_TO_TICKS(1000));
         }
         usb_state=0;
+        purge_tx();
         printf("Disconnected: %s\n",esp_err_to_name(cdc_acm_host_close(dev)));
         xSemaphoreTake(gone,0);
         printf("Session end bytes=%u frames=%u errors=%u tests=%u\n",
