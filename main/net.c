@@ -1,3 +1,4 @@
+#include "igate_page.h"
 #include "gate.h"
 #include <stdatomic.h>
 #include "freertos/FreeRTOS.h"
@@ -131,10 +132,9 @@ static void wifi_event(void *arg,esp_event_base_t base,int32_t id,void *data){
     }
 }
 static esp_err_t page(httpd_req_t *r){
-    extern const char html[] asm("_binary_index_html_start");
     httpd_resp_set_type(r,"text/html; charset=utf-8");
     httpd_resp_set_hdr(r,"X-Frame-Options","DENY");
-    return httpd_resp_sendstr(r,html);
+    return httpd_resp_sendstr(r,(const char*)html);
 }
 static bool field(cJSON *j,const char *name,char *out,size_t cap,bool secret){
     const char *s=cJSON_GetStringValue(cJSON_GetObjectItem(j,name));
