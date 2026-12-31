@@ -1,4 +1,18 @@
-# OK5TVR • ESP32-S3 KISS TNC 0.5
+# OK5TVR • ESP32-S3 KISS TNC 0.6
+
+## 0.6 • Mapa ČR a provozní grafy
+
+Z verze 0.4 nebo 0.5 nahraj přes web pouze odpovídající soubor *-ota.bin, například dratek-ota.bin. Po restartu obnov stránku Ctrl+F5. Při upgradu z 0.5 zůstává nastavení včetně povoleného TX. Aktualizaci prováděj v důvěryhodné síti s vypnutým vysíláním.
+
+- Mapa běží bez internetu. Obrys ČR je zjednodušený [Natural Earth 1:10m Admin 0 Countries](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-0-countries/) (public domain). Deset orientačních měst, QTH, přijaté polohy a měřítko. Přepínač přizpůsobí rozsah stanicím i mimo ČR. Externí mapa se otevře pouze po kliknutí.
+- Osm grafů má 120 vzorků v RAM od startu, jeden za minutu i při vypnutém vysílání. První vzorek je od startu. Po restartu se historie vynuluje. První tři grafy jsou minutové přírůstky. Teplota je teplota čipu (rozsah 10–80 °C), nikoli okolí. Doba běhu je uvedena v sekundách. Počet různých zdrojových značek včetně SSID za posledních 30 minut se počítá po filtrech a vyloučení vlastních paketů, maximálně 128. Chybějící údaje mají pomlčku.
+- Pět standardních kanálů T# zůstává stejných. Komentář přidává U (minuty od startu), N (stanice), T (°C) a V (volty). Neplatná měření T nebo V se vynechají. Přijímače nemusí údajům v komentáři automaticky vykreslovat grafy.
+
+### Napětí na Drátek N16R8 a DevKit
+
+Výchozí stav je vypnuto. S odpojeným napájením zapoj měřenou 5V větev přes 20 kΩ na GPIO1 a od GPIO1 přes 10 kΩ na společnou GND. Doporučené odpory 1 %, volitelně 100 nF mezi GPIO1 a GND. Při 5 V musí být ve středu přibližně 1,67 V. Před připojením na GPIO ověř multimetrem. Nenechávej dělič pod napětím při vypnutém ESP32. Nikdy nepřipojuj 5 V přímo na GPIO. Zapni měření ve webovém nastavení a ulož. Bez děliče může volný vstup měřit náhodné hodnoty.
+
+Originální [ESP32-S3-USB-OTG](https://dl.espressif.com/dl/schematics/SCH_ESP32-S3_USB_OTG.pdf) má vlastní dělič 270 kΩ / 100 kΩ na ADC_HOST_VOL. Měření je v profilu otg automatické, externí dělič nepřidávej. Údaj je orientační, nevypovídá o napětí baterie radiostanice. Při nedostupné kalibraci ADC se napětí nezobrazí.
 
 ## 0.5 • Telemetrie APRS
 

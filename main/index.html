@@ -3,7 +3,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0 auto;padding:24px 16px;max-width:1020px;background:#0b1521;color:#eef6ff;font:15px/1.5 system-ui}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #334357;padding-bottom:18px}h1{font-size:23px;margin:0}b,summary{color:#61e0c3}small,label{color:#afc3d9}section,details,article{background:#142438;border:1px solid #2a4057;border-radius:12px;padding:18px;margin:16px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}article{margin:0;padding:13px}article strong{display:block;font-size:21px}input,button{padding:11px;font:inherit;border:1px solid #49627c;background:#0b1521;color:white;border-radius:7px;max-width:100%}input:not([type=checkbox]){width:100%;margin-top:5px}button{background:#61e0c3;color:#0b1521;font-weight:650;border:none;cursor:pointer}summary{cursor:pointer;font-weight:bold}p{margin:12px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.7 monospace;color:#c2d9ed}#msg{color:#ffd587}form .grid{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin:16px 0}#auth{max-width:390px;margin:48px auto}
 </style>
-<header><h1><b>OK5TVR</b> / APRS iGate</h1><small>UV-K1 • KISS • v0.5</small></header>
+<header><h1><b>OK5TVR</b> / APRS iGate</h1><small>UV-K1 • KISS • v0.6</small></header>
 <p id="msg" role="status"></p>
 <section id="auth"><form id="login"><label>Klíč ze sériového monitoru<input required type="password" id="key" autocomplete="current-password"></label><p><button>Přihlásit se</button></p></form></section>
 <main hidden id="dash">
@@ -14,18 +14,19 @@
 <pre id="mail"></pre><form id="sendform"><div class="grid"><label>Adresát<input name="dest" maxlength="9" required placeholder="OK1ABC-9"></label>
 <label>Text • max. 67 B<input name="msg" required maxlength="67"></label></div>
 <button>Odeslat na RF</button> <button type="button" id="beacon">Vyslat polohu</button></form><p id="result"></p></section>
-<details open><summary>Mapa stanic • přijaté polohy</summary>
-<canvas id="map" width="900" height="420" style="width:100%;margin-top:12px;background:#0b1521"></canvas>
-<small>Sever nahoře • místní projekce • kliknutím na značku otevřeš OpenStreetMap</small>
+<details open><summary>Mapa stanic • Česko</summary><p><label><input id="zoom" type="checkbox"> Přizpůsobit slyšeným stanicím</label></p>
+<canvas id="map" width="920" height="530" style="width:100%;margin-top:12px;background:#0b1521"></canvas>
+<small>Natural Earth • žlutá QTH • zelená stanice • kliknutím na značku otevřeš OpenStreetMap</small>
 <div id="points" class="row"></div></details>
 <section><div class="row"><strong>Telemetrie APRS</strong><button id="tele">Odeslat vzorek</button></div>
 <p id="teleinfo"></p><pre id="sample"></pre><small>RX • TX přes USB • APRS-IS • volná RAM (KiB) • síla Wi-Fi (absolutní hodnota dBm)</small><p id="telemsg"></p></section>
+<details open><summary>Telemetrie • poslední dvě hodiny</summary><p id="live"></p><small id="period"></small><div class="grid" style="margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr))" id="graphs"></div></details>
 <details id="settings"><summary>Nastavení sítě a iGate</summary><form id="cfg">
 <div class="grid"><label>Wi-Fi 2,4 GHz • SSID<input name="ssid" required maxlength="32"></label><label>Heslo Wi-Fi<input name="pwd" type="password" minlength="8" maxlength="63" autocomplete="new-password"></label>
 <label>Volací značka včetně SSID<input name="call" placeholder="OK5TVR-10" maxlength="9"></label><label>APRS-IS passcode<input type="password" name="pass" inputmode="numeric" maxlength="5" autocomplete="new-password"></label>
 <label>Server APRS-IS<input name="host" required maxlength="80"></label><label>TCP port<input name="port" type="number" required min="1" max="65535"></label></div>
 <label><input name="enabled" type="checkbox"> Odesílat přijaté pakety na APRS-IS</label>
-<h3>Telemetrie</h3><div class="grid">
+<h3>Telemetrie</h3><label id="voltopt"><input type="checkbox" name="voltage"> GPIO1 • měření přes externí dělič 20 kΩ / 10 kΩ. Nikdy nepřipojuj přímo 5 V.</label><div class="grid">
 <label><input name="tis" type="checkbox"> Přímo na APRS-IS</label>
 <label><input name="trf" type="checkbox"> Přes rádio na RF</label>
 <label>Interval v minutách<input required type="number" min="5" max="180" name="tmin"></label></div>
@@ -61,7 +62,7 @@ async function refresh(){
  el('teleinfo').textContent='Ve frontě nebo předáno od startu • RF '+d.tele_rf+' / IS '+d.tele_is;
  el('sample').textContent=d.sample||((d.trf||d.tis)?'Čekám na první vzorek':'Vypnuto');
  el('tele').disabled=!(d.trf||d.tis);
- draw(d);el('mail').textContent=d.mail.join('\n')||'Žádné zprávy';el('txstate').textContent=d.tx?'TX POVOLENO':'TX VYPNUTO';
+ metrics(d);draw(d);el('mail').textContent=d.mail.join('\n')||'Žádné zprávy';el('txstate').textContent=d.tx?'TX POVOLENO':'TX VYPNUTO';
  for(const b of document.querySelectorAll('#sendform button'))b.disabled=!d.tx||d.usb!==1;
  for(const k in counters)el(k).textContent=d[k];
  el('ip').textContent=d.ip==='0.0.0.0'?'Odpojeno':d.ip;el('is').textContent=d.is;
@@ -70,7 +71,7 @@ async function refresh(){
  }catch{el('msg').textContent='Spojení přerušeno. Zkouším znovu…'}
  timer=setTimeout(refresh,3000)
 }
-el('login').onsubmit=e=>{e.preventDefault();token=el('key').value.trim();refresh()};
+el('login').onsubmit=e=>{e.preventDefault();token=el('key').value.trim();nextPlot=0;refresh()};
 el('cfg').onsubmit=async e=>{
  e.preventDefault();clearTimeout(timer);
  const d=Object.fromEntries(new FormData(e.target));d.call=d.call.toUpperCase().trim();d.port=Number(d.port);for(const k of flags)d[k]=fields[k].checked;
@@ -81,21 +82,68 @@ el('cfg').onsubmit=async e=>{
  }catch{el('msg').textContent='Uložení selhalo. Zkontroluj síť, heslo, značku a passcode.'}
  window.scrollTo(0,0);timer=setTimeout(refresh,8000)
 }
-const flags=['trf','tis','enabled','tx','w1','w2','down','loc','auto_bc'];
+const flags=['voltage','trf','tis','enabled','tx','w1','w2','down','loc','auto_bc'];
+const border=[[14.81,50.858],[14.982,50.859],[14.997,50.959],[14.961,50.993],[15.004,51.021],[15.108,50.981],[15.144,51.012],[15.27,50.953],[15.256,50.9],[15.356,50.775],[15.442,50.8],[15.684,50.731],[15.792,50.743],[15.848,50.675],[15.971,50.679],[15.982,50.604],[16.086,50.647],[16.332,50.644],[16.426,50.568],[16.353,50.493],[16.211,50.451],[16.2,50.406],[16.344,50.37],[16.661,50.093],[16.818,50.187],[17.015,50.218],[16.866,50.408],[16.893,50.433],[17.188,50.378],[17.424,50.241],[17.63,50.262],[17.708,50.311],[17.748,50.218],[17.589,50.163],[17.633,50.106],[17.732,50.095],[17.839,49.974],[18.032,50.003],[18.002,50.047],[18.292,49.908],[18.559,49.907],[18.618,49.714],[18.788,49.669],[18.833,49.51],[18.536,49.482],[18.388,49.39],[18.385,49.342],[18.161,49.259],[18.076,49.047],[17.914,49.01],[17.879,48.934],[17.727,48.863],[17.535,48.813],[17.167,48.86],[17.025,48.746],[16.945,48.604],[16.873,48.719],[16.675,48.734],[16.643,48.778],[16.52,48.806],[16.436,48.795],[16.358,48.727],[16.085,48.743],[15.818,48.872],[15.681,48.858],[15.275,48.987],[15.142,48.937],[15.137,48.993],[15.004,49.01],[14.965,48.972],[14.94,48.763],[14.8,48.777],[14.704,48.673],[14.676,48.576],[14.458,48.643],[14.316,48.558],[14.041,48.601],[13.991,48.7],[13.816,48.766],[13.609,48.946],[13.427,48.96],[13.3,49.094],[13.179,49.118],[13.0,49.295],[12.778,49.333],[12.644,49.429],[12.496,49.67],[12.384,49.743],[12.453,49.78],[12.524,49.905],[12.451,49.981],[12.247,50.045],[12.179,50.118],[12.175,50.183],[12.08,50.243],[12.111,50.277],[12.076,50.315],[12.149,50.312],[12.3,50.161],[12.336,50.259],[12.51,50.389],[12.817,50.443],[12.953,50.404],[13.01,50.493],[13.16,50.497],[13.232,50.582],[13.306,50.576],[13.369,50.628],[13.448,50.597],[13.557,50.707],[13.835,50.724],[13.96,50.802],[14.347,50.88],[14.382,50.921],[14.238,50.982],[14.288,51.037],[14.482,51.037],[14.574,50.975],[14.55,50.912],[14.629,50.921],[14.613,50.846],[14.759,50.81],[14.81,50.858]];
+const cities=[['Praha',14.42,50.08],['Brno',16.61,49.20],['Ostrava',18.26,49.82],['Plzeň',13.38,49.75],['Liberec',15.06,50.77],['Olomouc',17.25,49.59],['Č. Budějovice',14.47,48.97],['Hradec Králové',15.83,50.21],['Karlovy Vary',12.87,50.23],['Zlín',17.67,49.22]];
+let latest,targets=[],nextPlot=0;
 function draw(d){
- const points=[...d.stations];if(d.loc)points.unshift({call:d.call||'QTH',lat:d.lat,lon:d.lon,own:true});
- const ctx=el('map').getContext('2d');ctx.clearRect(0,0,900,420);ctx.font='20px system-ui';ctx.fillStyle='#afc3d9';
- el('points').replaceChildren();if(!points.length){ctx.fillText('Čekám na polohový paket APRS…',28,54);return}
- const a=points.map(p=>p.lat),b=points.map(p=>p.lon),y=(Math.min(...a)+Math.max(...a))/2,x=(Math.min(...b)+Math.max(...b))/2,c=Math.cos(y*Math.PI/180);
- const scale=Math.min(640/Math.max(.01,(Math.max(...b)-Math.min(...b))*c),310/Math.max(.01,Math.max(...a)-Math.min(...a)));
- ctx.strokeStyle='#29465e';ctx.beginPath();
- for(let i=0;i<900;i+=60){ctx.moveTo(i,0);ctx.lineTo(i,420);ctx.moveTo(0,i);ctx.lineTo(900,i)}ctx.stroke();
- ctx.fillText('N ↑     1 dílek ≈ '+(60*111.2/scale).toFixed(2)+' km',16,26);
- for(const p of points){
- const u=450+(p.lon-x)*scale*c,v=210-(p.lat-y)*scale;
- ctx.fillStyle=p.own?'#ffd587':'#61e0c3';ctx.beginPath();ctx.arc(u,v,7,0,7);ctx.fill();ctx.fillText(p.call,u+10,v-8);
+ latest=d;targets=[];
+ const pts=d.stations.slice();if(d.loc)pts.unshift({call:d.call||'QTH',lat:d.lat,lon:d.lon,own:true});
+ const zoom=el('zoom').checked&&pts.length;
+ const bounds=zoom?pts.map(p=>[p.lon,p.lat]):border;
+ const xs=bounds.map(p=>p[0]),ys=bounds.map(p=>p[1]);
+ const x=(Math.min(...xs)+Math.max(...xs))/2,y=(Math.min(...ys)+Math.max(...ys))/2,k=Math.cos(y*Math.PI/180);
+ const scale=Math.min(830/Math.max(.5,(Math.max(...xs)-Math.min(...xs))*k),454/Math.max(.35,Math.max(...ys)-Math.min(...ys)));
+ const xy=(lon,lat)=>[460+(lon-x)*scale*k,265-(lat-y)*scale];
+ const c=el('map').getContext('2d');c.clearRect(0,0,920,530);
+ c.strokeStyle='#193348';c.beginPath();
+ for(let i=0;i<920;i+=46){c.moveTo(i,0);c.lineTo(i,530);c.moveTo(0,i);c.lineTo(920,i)}c.stroke();
+ c.beginPath();border.forEach(([lon,lat],i)=>{const a=xy(lon,lat);if(!i)c.moveTo(...a);else c.lineTo(...a)});
+ c.closePath();c.fillStyle='#15364a';c.fill();c.strokeStyle='#68a3ba';c.lineWidth=2;c.stroke();
+ function dot(u,v,r,color){c.beginPath();c.arc(u,v,r,0,Math.PI*2);c.fillStyle=color;c.fill()}
+ function label(s,u,v,color){c.lineWidth=4;c.strokeStyle='#0b1521';c.strokeText(s,u,v);c.fillStyle=color;c.fillText(s,u,v)}
+ c.font='18px system-ui';c.textAlign='center';
+ for(const [city,lon,lat] of cities){let [u,v]=xy(lon,lat);dot(u,v,4,'#acc4d7');label(city,u,v-10,'#c2d7e4')}
+ c.textAlign='left';label('N ↑',22,34,'#acc4d7');
+ const km=[10000,5000,2000,1000,500,200,100,50,20,10,5,2,1].find(n=>n*scale/111.2<160)||1;
+ c.fillRect(22,500,km*scale/111.2,3);label(km+' km',22,490,'#acc4d7');
+ el('points').replaceChildren();c.font='bold 18px system-ui';
+ for(const p of pts){
+ const [u,v]=xy(p.lon,p.lat),color=p.own?'#ffd587':'#61e0c3';
+ const visible=u>=0&&u<=920&&v>=0&&v<=530;
  const l=document.createElement('a');l.href='https://www.openstreetmap.org/?mlat='+p.lat+'&mlon='+p.lon+'#map=13/'+p.lat+'/'+p.lon;
- l.textContent=p.call;l.style.color=ctx.fillStyle;l.target='_blank';l.rel='noreferrer';el('points').append(l)}
+ l.textContent=p.call+(visible?'':' ↗');l.style.color=color;l.target='_blank';l.rel='noreferrer';el('points').append(l);
+ if(visible){dot(u,v,15,color+'44');dot(u,v,7,color);label(p.call,Math.min(800,u+9),Math.max(22,v+20),color);targets.push({u,v,l})}
+ }
+}
+el('zoom').onchange=()=>draw(latest);
+el('map').onclick=e=>{const r=e.target.getBoundingClientRect();const hit=targets.find(t=>Math.hypot(t.u-(e.clientX-r.left)*920/r.width,t.v-(e.clientY-r.top)*530/r.height)<20);if(hit)hit.l.click()};
+const series=[['RX','pkt'],['USB TX','pkt'],['APRS-IS','pkt'],['Volná RAM','KiB'],['Wi-Fi','dBm'],['Teplota čipu','°C',10],['Napájení','V',1000],['Stanice za 30 min','']];
+function plot(rows){
+ el('graphs').replaceChildren();
+ series.forEach(([name,unit,div=1],i)=>{
+ const samples=rows.map(r=>r[i+1]===0&&[4,5,6].includes(i)?null:r[i+1]/div);
+ const valid=samples.filter(v=>v!==null);
+ const a=document.createElement('article');a.innerHTML='<small>'+name+'</small><strong></strong><canvas width="380" height="104" style="width:100%"></canvas><small></small>';
+ el('graphs').append(a);
+ a.querySelector('strong').textContent=samples.at(-1)==null?'—':samples.at(-1)+' '+unit;
+ if(!valid.length){a.lastChild.textContent='Bez měření';return}
+ const lo=Math.min(...valid),hi=Math.max(...valid),ctx=a.querySelector('canvas').getContext('2d');
+ a.lastChild.textContent='Min '+lo+'   ·   Max '+hi+' '+unit;
+ ctx.strokeStyle='#36556b';ctx.beginPath();for(let j of [9,52,95]){ctx.moveTo(6,j);ctx.lineTo(374,j)}ctx.stroke();
+ const color=['#61e0c3','#ffd587','#6ab9ff','#baabff'][i%4];
+ ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=3;ctx.beginPath();let gap=true;
+ samples.forEach((v,j)=>{if(v===null){gap=true;return}
+ const x=374-(samples.length-1-j)*368/Math.max(1,samples.length-1),y=hi===lo?52:95-86*(v-lo)/(hi-lo);
+ if(gap)ctx.moveTo(x,y);else ctx.lineTo(x,y);gap=false;ctx.fillRect(x-2,y-2,4,4)});
+ ctx.stroke();
+ });
+ el('period').textContent=rows.length+' vzorků • po minutě • poslední vpravo';
+}
+function metrics(d){
+ el('live').textContent=[d.die10?d.die10/10+' °C':'Teplota —',d.mv?d.mv/1000+' V':'Napětí —',d.distinct+' stanic / 30 min'].join('   ·   ');
+ el('voltopt').hidden=!!d.builtin;
+ if(Date.now()>nextPlot){nextPlot=Date.now()+30000;fetch('/history',{headers:{'X-Key':token}}).then(r=>r.json()).then(plot).catch(()=>el('period').textContent='Historie nedostupná')}
 }
 async function post(data){
  try{const r=await fetch('/send',{method:'POST',headers:{'X-Key':token},body:JSON.stringify(data)});

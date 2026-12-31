@@ -14,11 +14,16 @@ static bool tele_send(bool rf,const char *s){
 }
 
 static void telemetry_task(void *arg){
+    init_sensors();
+    unsigned read_at=0,plot_at=0;
     unsigned next=60,seq=0,previous[3]={0},due[2]={75,75},part[2]={0};
     while(1){
         vTaskDelay(pdMS_TO_TICKS(1000));
         if(updating)continue;
         unsigned ts=now();
+        if(ts>=read_at){read_sensors();read_at=ts+10;}
+        if(ts>=plot_at){capture_metrics(accepted_rf);plot_at=ts+60;}
+        if(!cfg.trf&&!cfg.tis)continue;
         char line[96]={0};
         if(ts>=next||atomic_exchange(&request_sample,false)){
             atomic_store(&request_sample,false);
@@ -29,6 +34,11 @@ static void telemetry_task(void *arg){
             for(int i=0;i<3;i++)values[i]=counters[i]-previous[i];
             bool flags[8]={usb_state==1,ip!=0,online,cfg.tx,cfg.w1,cfg.w2,cfg.down,cfg.auto_bc};
             tele_data(line,seq,values,flags);
+            int t=die10,v=mv;
+            char extra[48];int k=snprintf(extra,sizeof extra," U%um N%u",ts/60,(unsigned)distinct);
+            if(t)k+=snprintf(extra+k,sizeof extra-k," T%d.%dC",t/10,t%10);
+            if(v)snprintf(extra+k,sizeof extra-k," V%d.%02d",v/1000,v/10%100);
+            strncat(line,extra,sizeof line-strlen(line)-1);
             bool rf=cfg.trf&&tele_send(true,line);
             bool is=cfg.tis&&tele_send(false,line);
             if(rf||is){
