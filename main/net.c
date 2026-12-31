@@ -85,7 +85,7 @@ static bool write_all(int fd,const char *s){
 }
 static void session(int fd){
     char buf[256],line[520];
-    snprintf(buf,sizeof buf,"user %s pass %s vers OK5TVR 0.7\r\n",cfg.call,cfg.pass);
+    snprintf(buf,sizeof buf,"user %s pass %s vers OK5TVR 0.8\r\n",cfg.call,cfg.pass);
     status="Přihlášení";
     if(!write_all(fd,buf))return;
     unsigned start=now(),last=start,ping=start,k=0;
@@ -173,8 +173,7 @@ static bool read_config(cJSON *j,Config *c){
     if(!c->ssid[0]||strlen(c->pwd)<8||!c->host[0]||
        strspn(c->host,"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-")!=strlen(c->host))return false;
     if(c->call[0]&&!address(c->call))return false;
-    if(!field(j,"sym",c->sym,sizeof c->sym,false)||strlen(c->sym)!=2||
-        !strchr("/\\",c->sym[0])||c->sym[1]<33||c->sym[1]>126||
+    if(!field(j,"sym",c->sym,sizeof c->sym,false)||!aprs_symbol(c->sym)||
         !field(j,"comment",c->comment,sizeof c->comment,false))return false;
 #define FLAG(name) c->name=cJSON_IsTrue(cJSON_GetObjectItem(j,#name))
     FLAG(tx);FLAG(wide);FLAG(direct);FLAG(w1);FLAG(w2);FLAG(down);FLAG(loc);FLAG(auto_bc);

@@ -32,7 +32,10 @@ static bool position(const char *s,double *lat,double *lon){
     s+=offset;
     for(int i=0;i<18;i++)if(i!=4&&i!=7&&i!=8&&i!=14&&i!=17&&(s[i]<'0'||s[i]>'9'))return false;
     if(s[4]!='.'||s[14]!='.'||!strchr("NS",s[7])||!strchr("EW",s[17]))return false;
-    double m=atof(s+2),l=atof(s+12);
+    // Bound minutes so E followed by a digit cannot become an exponent.
+    char minutes[6]={0};
+    memcpy(minutes,s+2,5);double m=atof(minutes);
+    memcpy(minutes,s+12,5);double l=atof(minutes);
     *lat=(atoi(s)/100+m/60)*(s[7]=='S'?-1:1);
     *lon=(atoi(s+9)/100+l/60)*(s[17]=='W'?-1:1);
     return m<60&&l<60&&fabs(*lat)<=90&&fabs(*lon)<=180;
@@ -40,4 +43,15 @@ static bool position(const char *s,double *lat,double *lon){
 static void coord(char *s,double x,bool lon){
     int u=(int)(fabs(x)*6000+0.5);
     sprintf(s,"%0*d%02d.%02d%c",lon?3:2,u/6000,u/100%60,u%100,lon?(x<0?'W':'E'):(x<0?'S':'N'));
+}
+
+static inline bool aprs_symbol(char *s){
+    if(strlen(s)!=2||s[1]<33||s[1]>126)return false;
+    if(s[0]>='a'&&s[0]<='z')s[0]-='a'-'A';
+    return strchr("/\\0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ",s[0])!=NULL;
+}
+static inline void beacon_info(char *out,size_t cap,double lat,double lon,const char *sym,const char *comment){
+    char a[24],b[24];
+    coord(a,lat,false);coord(b,lon,true);
+    snprintf(out,cap,"!%s%c%s%c%s",a,sym[0],b,sym[1],comment);
 }

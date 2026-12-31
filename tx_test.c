@@ -22,6 +22,20 @@ int main(void){
     p[21]|=128;assert(!digi_build(&t,p,sizeof p,"OK5TVR",(DigiPolicy){.fill=true,.last_two=true},&key));
     put_addr(p+15,"WIDE2-2",1);assert(!digi_build(&t,p,sizeof p,"OK5TVR",(DigiPolicy){.fill=true,.last_two=true},&key));
     double a,b;char s[32];
+    char sym[]="1#",info[100];
+    for(const char *p="/\\0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";*p;p++){
+        sym[0]=*p;
+        assert(aprs_symbol(sym));
+        beacon_info(info,sizeof info,49.75,13.38,sym,"Test");
+        char expected[]="!4945.00N101322.80E#Test";
+        expected[9]=*p;
+        assert(!strcmp(info,expected)&&originate(&t,"OK5TVR-10",info));
+        assert(t.len==19+strlen(expected)&&!memcmp(t.data+18,expected,strlen(expected)));
+    }
+    char lower[]="az";
+    assert(aprs_symbol(lower)&&!strcmp(lower,"Az"));
+    assert(!aprs_symbol("?#")&&!aprs_symbol("1")&&!aprs_symbol("A ")&&!aprs_symbol("11#"));
+    assert(position("!4930.00N101315.00E2",&a,&b)&&b==13.25);
     assert(position("!4930.00N/01315.00E#",&a,&b)&&a==49.5&&b==13.25);
     assert(!position("!4960.00N/01315.00E#",&a,&b));
     coord(s,-13.25,true);assert(!strcmp(s,"01315.00W"));

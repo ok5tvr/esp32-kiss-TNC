@@ -1,9 +1,15 @@
 <!doctype html><html lang="cs"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OK5TVR • iGate</title>
 <style>
+#icons{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:7px;margin-bottom:14px}
+#icons button,#overlay,#preview{background:#0b1521;color:#eef6ff;border:1px solid #456078;padding:9px;border-radius:7px}
+#icons button[aria-pressed=true],#icons button:hover{border-color:#61e0c3;color:#61e0c3;background:#16383d}
+#icons svg{display:block;width:40px;height:40px;margin:auto}
+#overlay{width:100%;display:block;font:inherit;margin-top:5px}
+#preview{font:15px monospace;overflow-wrap:anywhere;margin:5px 0 16px;color:#61e0c3}
 *{box-sizing:border-box}body{margin:0 auto;padding:24px 16px;max-width:1020px;background:#0b1521;color:#eef6ff;font:15px/1.5 system-ui}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #334357;padding-bottom:18px}h1{font-size:23px;margin:0}b,summary{color:#61e0c3}small,label{color:#afc3d9}section,details,article{background:#142438;border:1px solid #2a4057;border-radius:12px;padding:18px;margin:16px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}article{margin:0;padding:13px}article strong{display:block;font-size:21px}input,button{padding:11px;font:inherit;border:1px solid #49627c;background:#0b1521;color:white;border-radius:7px;max-width:100%}input:not([type=checkbox]){width:100%;margin-top:5px}button{background:#61e0c3;color:#0b1521;font-weight:650;border:none;cursor:pointer}summary{cursor:pointer;font-weight:bold}p{margin:12px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.7 monospace;color:#c2d9ed}#msg{color:#ffd587}form .grid{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin:16px 0}#auth{max-width:390px;margin:48px auto}
 </style>
-<header><h1><b>OK5TVR</b> / APRS iGate</h1><small>UV-K1 • KISS • v0.7</small></header>
+<header><h1><b>OK5TVR</b> / APRS iGate</h1><small>UV-K1 • KISS • v0.8</small></header>
 <p id="msg" role="status"></p>
 <section id="auth"><form id="login"><label>Klíč ze sériového monitoru<input required type="password" id="key" autocomplete="current-password"></label><p><button>Přihlásit se</button></p></form></section>
 <main hidden id="dash">
@@ -42,14 +48,52 @@
 <div class="grid">
 <label>Šířka • sever +<input name="lat" type="number" step="any" min="-90" max="90" required></label>
 <label>Délka • východ +<input name="lon" type="number" step="any" min="-180" max="180" required></label>
-<label>Tabulka a symbol APRS<input name="sym" minlength="2" maxlength="2" required></label>
 <label>Komentář • 50 B<input name="comment" maxlength="50"></label>
 <label>Interval v minutách<input name="minutes" type="number" min="5" max="180" required></label>
 <label><input name="auto_bc" type="checkbox"> Automatický beacon na RF</label></div>
+<h4>Symbol APRS</h4>
+<div id="icons"></div>
+<div class="grid">
+<label>Tabulka nebo overlay<select id="overlay"></select></label>
+<label>Kód APRS<input name="sym" minlength="2" maxlength="2" required spellcheck="false"></label>
+</div>
+<p><small>1# označuje Fill-in. Opakování WIDE1-1 se zapíná zvlášť. Overlay změní tabulku na alternativní.</small></p>
+<small>Náhled beaconu</small><div id="preview" aria-live="polite"></div>
 <p><small>Prázdné heslo a passcode zachovají uložené hodnoty. Nastavuj pouze v důvěryhodné síti.</small></p>
 <button>Uložit a restartovat</button></form></details>
 <details><summary>Aktualizace OTA</summary><form id="update"><p>Pouze soubor profilu *-ota.bin. Aktualizuj v důvěryhodné síti.</p><input type="file" id="file" required accept=".bin"><button>Nahrát</button><p id="progress"></p></form></details></main><script>
 const el=id=>document.getElementById(id), fields=el('cfg').elements;
+const table=el('overlay'),symbolInput=fields.sym;
+for(const c of '/\\0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ')
+ table.add(new Option(c==='/'?'/ Základní':c==='\\'?'\\ Alternativní':'Overlay '+c,c));
+const star='M20 2L25 14H39L28 23L32 37L20 29L8 37L12 23L1 14H15Z';
+const presets=[
+ ['1#','Fill-in',star],['/#','Digi',star],['I&','iGate','M20 1L39 20L20 39L1 20Z'],
+ ['/-','Dům','M2 19L20 3L38 19H33V36H24V24H16V36H7V19Z'],
+ ['/>','Auto','M3 19L9 8H31L37 19V33H30V29H10V33H3ZM9 18H31L27 11H13Z'],
+ ['/_','Počasí','M9 29A8 8 0 0 1 9 13A12 12 0 0 1 32 15A7 7 0 0 1 32 29Z']];
+for(const [code,label,path] of presets){
+ const btn=document.createElement('button');btn.type='button';btn.dataset.code=code;
+ btn.innerHTML='<svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#61e0c3" fill-rule="evenodd" d="'+path+'"/><text x="20" y="25" text-anchor="middle" fill="#091827" font-size="15">'+(code[0]==='/'?'':code[0])+'</text></svg>';
+ btn.append(label+' '+code);btn.onclick=()=>{symbolInput.value=code;updateSymbol()};
+ el('icons').append(btn);
+}
+function degrees(value,lon){
+ const n=Math.floor(Math.abs(value)*6000+0.5),pad=(v,w=2)=>String(v).padStart(w,'0');
+ return pad(Math.floor(n/6000),lon?3:2)+pad(Math.floor(n/100)%60)+'.'+pad(n%100)+(lon?(value<0?'W':'E'):(value<0?'S':'N'));
+}
+function updateSymbol(){
+ const s=symbolInput.value.replace(/^[a-z]/,c=>c.toUpperCase());
+ if(s!==symbolInput.value)symbolInput.value=s;
+ table.value=s[0]||'';
+ const valid=!!table.value&&/^[!-~]{2}$/.test(s);
+ symbolInput.setCustomValidity(valid?'':'Použij /, \\, 0–9 nebo A–Z a znak symbolu.');
+ for(const btn of el('icons').children)btn.setAttribute('aria-pressed',String(btn.dataset.code===s));
+ el('preview').textContent=!valid?'Zkontroluj kód symbolu':!fields.lat.validity.valid||!fields.lon.validity.valid?'Zkontroluj polohu':
+  '!'+degrees(fields.lat.value,false)+s[0]+degrees(fields.lon.value,true)+s[1]+fields.comment.value;
+}
+table.onchange=()=>{symbolInput.value=table.value+(symbolInput.value[1]||'#');updateSymbol()};
+for(const input of [symbolInput,fields.lat,fields.lon,fields.comment])input.oninput=updateSymbol;
 let token='',timer,init=true;
 const counters={digi_tx:'DIGI → USB',digi_dup:'DIGI duplicity',txok:'USB TX',txfail:'TX chyby',total:'KISS rámce',tests:'USB testy',sent:'Odesláno',duplicates:'Duplicity',blocked:'Filtrováno',dropped:'Neodesláno'};
 for(const [id,title] of Object.entries(counters))el('cards').insertAdjacentHTML('beforeend','<article><small>'+title+'</small><strong id="'+id+'"></strong></article>');
@@ -60,7 +104,7 @@ async function refresh(){
  if(r.status===403){el('msg').textContent='Neplatný klíč.';el('auth').hidden=false;el('dash').hidden=true;return}
  if(!r.ok)throw Error();
  const d=await r.json();el('msg').textContent='';el('auth').hidden=true;el('dash').hidden=false;
- if(init){for(const k of ['ssid','host','port','call','lat','lon','sym','comment','minutes','tmin'])fields[k].value=d[k];for(const k of flags)fields[k].checked=d[k];el('settings').open=!d.ssid;init=false}
+ if(init){for(const k of ['ssid','host','port','call','lat','lon','sym','comment','minutes','tmin'])fields[k].value=d[k];for(const k of flags)fields[k].checked=d[k];el('settings').open=!d.ssid;updateSymbol();init=false}
  el('teleinfo').textContent='Ve frontě nebo předáno od startu • RF '+d.tele_rf+' / IS '+d.tele_is;
  el('sample').textContent=d.sample||((d.trf||d.tis)?'Čekám na první vzorek':'Vypnuto');
  el('tele').disabled=!(d.trf||d.tis);

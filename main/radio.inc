@@ -40,9 +40,8 @@ static bool send_info(const char *s,const char *label){
 }
 static bool beacon(void){
     if(!cfg.loc)return false;
-    char a[24],b[24],s[140];
-    coord(a,cfg.lat,false);coord(b,cfg.lon,true);
-    snprintf(s,sizeof s,"!%s%c%s%c%s",a,cfg.sym[0],b,cfg.sym[1],cfg.comment);
+    char s[140];
+    beacon_info(s,sizeof s,cfg.lat,cfg.lon,cfg.sym,cfg.comment);
     return send_info(s,"Beacon");
 }
 void pump_tx(cdc_acm_dev_hdl_t dev){

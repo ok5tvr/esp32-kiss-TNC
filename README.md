@@ -1,4 +1,8 @@
-# OK5TVR • ESP32-S3 KISS TNC 0.7
+# OK5TVR • ESP32-S3 KISS TNC 0.8
+
+## 0.8 • Symboly APRS
+
+V Nastavení → Poloha a beacon zvol grafickou předvolbu nebo zadej dva znaky. První určuje základní (/) či alternativní (\) tabulku nebo overlay 0–9, A–Z. Druhý znak rozlišuje velikost písmen. Význam kombinace ověř v [seznamu APRS](https://www.aprs.org/symbols/symbols-new.txt). Pro Fill-in vyber **1#** a zvlášť nastav WIDE1-1 a TX. Náhled nic nevysílá. Konfigurace 0.7 zůstává zachována.
 
 ## 0.7 • Digipeater pro pozemní APRS
 
