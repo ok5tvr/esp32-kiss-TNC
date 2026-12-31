@@ -1,4 +1,12 @@
-# OK5TVR • ESP32-S3 KISS TNC 0.11
+# OK5TVR • ESP32-S3 KISS TNC 0.12
+
+## 0.12 • Web CS / EN
+
+Jazyk zvol vpravo nahoře. Přepnutí neodešle formulář ani nerestartuje rádio. Volba je uložená v prohlížeči. Výchozí obrazovka s obrysovou mapou ukazuje poslední stanice a stav DIGI. Kliknutím na stav TX v záhlaví otevřeš Servis včetně zastavení TX, diagnostiky, záloh a OTA. Nastavení 0.11 se nemění. Po OTA obnov stránku Ctrl+F5.
+
+Choose CS or EN at the top right. Language is stored in this browser. Switching preserves unsaved fields. The offline map shows recent stations and DIGI activity. Select the TX indicator to open Service for TX stop, diagnostics, backups and OTA. The 0.11 configuration is preserved. Refresh the page after OTA.
+
+Inspirace navigací / Navigation inspiration · [APRS & Packet](https://github.com/michalsiman/aprs-kiss-app).
 
 ## 0.11 • DIGI na vzdáleném QTH
 
