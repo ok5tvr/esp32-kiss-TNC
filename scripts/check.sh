@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+for t in test gate_test; do
+    gcc -std=c11 -Wall -Werror "$t.c" -o "$tmp/$t"
+    "$tmp/$t"
+done

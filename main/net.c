@@ -1,0 +1,245 @@
+#include "gate.h"
+#include <stdatomic.h>
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "freertos/queue.h"
+#include "freertos/semphr.h"
+#include "esp_timer.h"
+#include "esp_random.h"
+#include "esp_wifi.h"
+#include "esp_http_server.h"
+#include "nvs_flash.h"
+#include "esp_system.h"
+#include "lwip/sockets.h"
+#include "lwip/netdb.h"
+#include "cJSON.h"
+#include <errno.h>
+
+typedef struct {
+    char ssid[33],pwd[64],call[10],pass[6],host[81];
+    int port;
+    bool enabled;
+} Config;
+static Config cfg={.host="rotate.aprs2.net",.port=14580};
+static nvs_handle_t nv;
+static char key[17],history[12][440];
+static unsigned head;
+static SemaphoreHandle_t lock;
+static QueueHandle_t queue;
+atomic_int usb_state;
+static atomic_uint ip,total,tests,sent,blocked,duplicates,dropped;
+static _Atomic(const char*) status="Vypnuto";
+static atomic_bool online;
+static atomic_bool ready;
+static unsigned now(void){return esp_timer_get_time()/1000000;}
+static void record(const char *label,const char *s){
+    xSemaphoreTake(lock,portMAX_DELAY);
+    char *r=history[head++%12];
+    int j=snprintf(r,440,"%us  %s  ",now(),label);
+    while(*s && *s!='\r' && *s!='\n' && j<439){
+        r[j++]=(*s>=32&&*s<127)?*s:'.';
+        s++;
+    }
+    r[j]=0;
+    xSemaphoreGive(lock);
+}
+void radio_frame(const uint8_t *p,size_t n,bool test){
+    static struct {unsigned hash,at;} seen[48];
+    static unsigned cursor;
+    total++;
+    if(test){tests++;record("TEST","PASS - Fusion USB RX");return;}
+    Frame f={.at=now()};
+    if(!convert(&f,p,n,cfg.call[0]?cfg.call:"LOCAL")){blocked++;return;}
+    for(int j=0;j<48;j++)
+        if(seen[j].hash==f.hash&&f.at-seen[j].at<30){duplicates++;return;}
+    seen[cursor].hash=f.hash;seen[cursor].at=f.at;cursor=(cursor+1)%48;
+    record("RX",f.line);
+    if(cfg.enabled&&(!online||!xQueueSend(queue,&f,0)))dropped++;
+}
+static bool write_all(int fd,const char *s){
+    size_t left=strlen(s);
+    while(left){
+        int n=send(fd,s,left,0);
+        if(n<=0)return false;
+        left-=n;s+=n;
+    }
+    return true;
+}
+static void session(int fd){
+    char buf[256],line[520];
+    snprintf(buf,sizeof buf,"user %s pass %s vers OK5TVR 0.3\r\n",cfg.call,cfg.pass);
+    status="Přihlášení";
+    if(!write_all(fd,buf))return;
+    unsigned start=now(),last=start,ping=start,k=0;
+    while(ip){
+        if(!online&&now()-start>20)return;
+        if(now()-last>120)return;
+        if(now()-ping>=30){
+            if(!write_all(fd,"# keepalive\r\n"))return;
+            ping=now();
+        }
+        int n=recv(fd,buf,sizeof buf,MSG_DONTWAIT);
+        if(!n||(n<0&&errno!=EAGAIN&&errno!=EWOULDBLOCK))return;
+        if(n>0)last=now();
+        for(int i=0;i<n;i++){
+            if(buf[i]=='\r')continue;
+            if(buf[i]!='\n'){
+                if(k>=sizeof line-1||!buf[i])return;
+                line[k++]=buf[i];continue;
+            }
+            line[k]=0;k=0;
+            if(!online&&!strncmp(line,"# logresp ",10)){
+                if(!verified(line,cfg.call)){status="Přihlášení odmítnuto";return;}
+                online=true;status="Ověřeno";
+            }
+        }
+        Frame f;
+        if(online&&xQueueReceive(queue,&f,pdMS_TO_TICKS(150))){
+            if(now()-f.at>8){dropped++;continue;}
+            if(!write_all(fd,f.line)){dropped++;return;}
+            sent++;record("IS",f.line);
+        }else if(!online)vTaskDelay(pdMS_TO_TICKS(150));
+    }
+}
+static void worker(void *arg){
+    for(;;){
+        if(!ip){status="Čekám na Wi-Fi";vTaskDelay(pdMS_TO_TICKS(1500));continue;}
+        status="Připojování";
+        struct addrinfo hints={.ai_family=AF_INET,.ai_socktype=SOCK_STREAM},*res=NULL;
+        char port[12];snprintf(port,sizeof port,"%d",cfg.port);
+        if(!getaddrinfo(cfg.host,port,&hints,&res)){
+            int fd=socket(AF_INET,SOCK_STREAM,0);
+            if(fd>=0){
+                struct timeval tv={.tv_sec=6};
+                setsockopt(fd,SOL_SOCKET,SO_SNDTIMEO,&tv,sizeof tv);
+                if(!connect(fd,res->ai_addr,res->ai_addrlen))session(fd);
+                online=false;close(fd);
+                dropped+=uxQueueMessagesWaiting(queue);xQueueReset(queue);
+            }
+            freeaddrinfo(res);
+        }
+        if(strcmp(status,"Přihlášení odmítnuto"))status="Odpojeno";
+        vTaskDelay(pdMS_TO_TICKS(30000));
+    }
+}
+static void wifi_event(void *arg,esp_event_base_t base,int32_t id,void *data){
+    if(base==IP_EVENT){
+        ip_event_got_ip_t *e=data;ip=e->ip_info.ip.addr;
+        printf("Web http://" IPSTR "/\n",IP2STR(&e->ip_info.ip));
+    }else if(id==WIFI_EVENT_STA_DISCONNECTED||id==WIFI_EVENT_STA_START){
+        ip=0;if(ready)esp_wifi_connect();
+    }
+}
+static esp_err_t page(httpd_req_t *r){
+    extern const char html[] asm("_binary_index_html_start");
+    httpd_resp_set_type(r,"text/html; charset=utf-8");
+    httpd_resp_set_hdr(r,"X-Frame-Options","DENY");
+    return httpd_resp_sendstr(r,html);
+}
+static bool field(cJSON *j,const char *name,char *out,size_t cap,bool secret){
+    const char *s=cJSON_GetStringValue(cJSON_GetObjectItem(j,name));
+    if(!s||strlen(s)>=cap||strpbrk(s,"\r\n"))return false;
+    if(!secret||*s)strcpy(out,s);
+    return true;
+}
+static bool read_config(cJSON *j,Config *c){
+    if(!j)return false;
+    cJSON *port=cJSON_GetObjectItem(j,"port");
+    if(!cJSON_IsNumber(port)||port->valueint<1||port->valueint>65535)return false;
+    c->port=port->valueint;c->enabled=cJSON_IsTrue(cJSON_GetObjectItem(j,"enabled"));
+    if(!field(j,"ssid",c->ssid,sizeof c->ssid,false)||
+       !field(j,"pwd",c->pwd,sizeof c->pwd,true)||
+       !field(j,"host",c->host,sizeof c->host,false)||
+       !field(j,"call",c->call,sizeof c->call,false)||
+       !field(j,"pass",c->pass,sizeof c->pass,true))return false;
+    if(!c->ssid[0]||strlen(c->pwd)<8||!c->host[0]||
+       strspn(c->host,"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-")!=strlen(c->host))return false;
+    if(c->call[0]&&!address(c->call))return false;
+    return !c->enabled||(c->call[0]&&strncmp(c->call,"NOCALL",6)&&c->pass[0]&&
+        strspn(c->pass,"0123456789")==strlen(c->pass)&&atoi(c->pass)<=32767);
+}
+static esp_err_t api(httpd_req_t *r){
+    char token[18];
+    if(httpd_req_get_hdr_value_str(r,"X-Key",token,sizeof token)!=ESP_OK||strcmp(token,key))
+        return httpd_resp_send_err(r,HTTPD_403_FORBIDDEN,"Key");
+    httpd_resp_set_hdr(r,"Cache-Control","no-store");
+    if(r->method==HTTP_POST){
+        char b[1024];int k=0;
+        if(!r->content_len||r->content_len>=sizeof b)return httpd_resp_send_err(r,HTTPD_400_BAD_REQUEST,"Config");
+        while(k<r->content_len){
+            int n=httpd_req_recv(r,b+k,r->content_len-k);
+            if(n<=0)return ESP_FAIL;
+            k+=n;
+        }
+        b[k]=0;Config next=cfg;
+        cJSON *j=cJSON_Parse(b);bool ok=read_config(j,&next);cJSON_Delete(j);
+        if(!ok)return httpd_resp_send_err(r,HTTPD_400_BAD_REQUEST,"Config");
+        if(nvs_set_blob(nv,"cfg",&next,sizeof next)!=ESP_OK||nvs_commit(nv)!=ESP_OK)
+            return httpd_resp_send_500(r);
+        httpd_resp_sendstr(r,"OK");vTaskDelay(pdMS_TO_TICKS(700));esp_restart();
+    }
+    cJSON *j=cJSON_CreateObject();
+    if(!j)return httpd_resp_send_500(r);
+    esp_ip4_addr_t addr={.addr=ip};char s[20];
+    snprintf(s,sizeof s,IPSTR,IP2STR(&addr));
+    cJSON_AddStringToObject(j,"ip",s);
+    cJSON_AddStringToObject(j,"is",status);
+    cJSON_AddStringToObject(j,"ssid",cfg.ssid);
+    cJSON_AddStringToObject(j,"host",cfg.host);
+    cJSON_AddStringToObject(j,"call",cfg.call);
+    cJSON_AddNumberToObject(j,"port",cfg.port);
+    cJSON_AddBoolToObject(j,"enabled",cfg.enabled);
+    cJSON_AddNumberToObject(j,"usb",usb_state);
+    cJSON_AddNumberToObject(j,"uptime",now());
+#define STAT(x) cJSON_AddNumberToObject(j,#x,x)
+    STAT(total);STAT(tests);STAT(sent);STAT(duplicates);STAT(blocked);STAT(dropped);
+    cJSON *a=cJSON_AddArrayToObject(j,"log");
+    xSemaphoreTake(lock,portMAX_DELAY);
+    for(unsigned i=0;i<12&&i<head;i++)cJSON_AddItemToArray(a,cJSON_CreateString(history[(head-1-i)%12]));
+    xSemaphoreGive(lock);
+    char *body=cJSON_PrintUnformatted(j);cJSON_Delete(j);
+    if(!body)return httpd_resp_send_500(r);
+    httpd_resp_set_type(r,"application/json");
+    esp_err_t e=httpd_resp_sendstr(r,body);free(body);return e;
+}
+void network_start(void){
+    lock=xSemaphoreCreateMutex();queue=xQueueCreate(8,sizeof(Frame));
+    ESP_ERROR_CHECK(lock&&queue?ESP_OK:ESP_ERR_NO_MEM);
+    ESP_ERROR_CHECK(nvs_flash_init());ESP_ERROR_CHECK(nvs_open("igate03",NVS_READWRITE,&nv));
+    size_t n=sizeof cfg;
+    Config saved;
+    if(nvs_get_blob(nv,"cfg",&saved,&n)==ESP_OK&&n==sizeof saved)cfg=saved;
+    ESP_ERROR_CHECK(esp_netif_init());ESP_ERROR_CHECK(esp_event_loop_create_default());
+    esp_netif_create_default_wifi_ap();esp_netif_create_default_wifi_sta();
+    wifi_init_config_t init=WIFI_INIT_CONFIG_DEFAULT();
+    ESP_ERROR_CHECK(esp_wifi_init(&init));ESP_ERROR_CHECK(esp_wifi_set_storage(WIFI_STORAGE_RAM));
+    ESP_ERROR_CHECK(esp_event_handler_register(WIFI_EVENT,ESP_EVENT_ANY_ID,wifi_event,NULL));
+    ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT,IP_EVENT_STA_GOT_IP,wifi_event,NULL));
+    ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
+    ESP_ERROR_CHECK(esp_wifi_start());
+    n=sizeof key;
+    if(nvs_get_str(nv,"key",key,&n)!=ESP_OK){
+        snprintf(key,sizeof key,"%08x%08x",(unsigned)esp_random(),(unsigned)esp_random());
+        ESP_ERROR_CHECK(nvs_set_str(nv,"key",key));ESP_ERROR_CHECK(nvs_commit(nv));
+    }
+    ESP_ERROR_CHECK(esp_wifi_stop());
+    ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_APSTA));
+    wifi_config_t ap={.ap={.ssid="OK5TVR-iGate",.max_connection=3,.authmode=WIFI_AUTH_WPA2_PSK}};
+    strcpy((char*)ap.ap.password,key);
+    ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP,&ap));
+    printf("AP OK5TVR-iGate http://192.168.4.1/ WiFi + Web KEY: %s\n",key);
+    if(cfg.ssid[0]){
+        wifi_config_t sta={0};memcpy(sta.sta.ssid,cfg.ssid,strlen(cfg.ssid));
+        strcpy((char*)sta.sta.password,cfg.pwd);
+        sta.sta.threshold.authmode=WIFI_AUTH_WPA2_PSK;
+        ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA,&sta));ready=true;
+    }
+    ESP_ERROR_CHECK(esp_wifi_start());
+    httpd_config_t h=HTTPD_DEFAULT_CONFIG();h.stack_size=8192;h.max_open_sockets=4;h.lru_purge_enable=true;
+    httpd_handle_t http;
+    ESP_ERROR_CHECK(httpd_start(&http,&h));
+    httpd_uri_t routes[]={{.uri="/",.method=HTTP_GET,.handler=page},
+        {.uri="/api",.method=HTTP_GET,.handler=api},{.uri="/api",.method=HTTP_POST,.handler=api}};
+    for(int i=0;i<3;i++)ESP_ERROR_CHECK(httpd_register_uri_handler(http,&routes[i]));
+    if(cfg.enabled)ESP_ERROR_CHECK(xTaskCreate(worker,"aprs",6144,NULL,3,NULL)==pdPASS?ESP_OK:ESP_ERR_NO_MEM);
+}

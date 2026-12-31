@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.16)
+set(COMPONENTS main)
+if(OK5TVR_N16R8 OR "$ENV{PIOENV}" STREQUAL "dratek")
+    set(SDKCONFIG_DEFAULTS "defaults.n16r8")
+endif()
+include($ENV{IDF_PATH}/tools/cmake/project.cmake)
+project(OK5TVR_USB_Test)
