@@ -2,6 +2,7 @@
 #include <assert.h>
 int main(void){
     Tx t;
+    unsigned key;
     assert(originate(&t,"OK5TVR-10",":OK1ABC   :Test"));
     assert(t.data[0]==192&&t.data[1]==0&&t.data[t.len-1]==192);
     assert(!originate(&t,"INVALID","x"));
@@ -13,13 +14,13 @@ int main(void){
     put_addr(p+15,"WIDE1-1",1);p[22]=3;p[23]=240;p[24]='>';
     Frame f;
     assert(convert(&f,p,sizeof p,"OK5TVR"));
-    assert(!repeat_frame(&t,p,sizeof p,"OK5TVR",false,true));
-    assert(repeat_frame(&t,p,sizeof p,"OK5TVR",true,false));
+    assert(!digi_build(&t,p,sizeof p,"OK5TVR",(DigiPolicy){.fill=false,.last_two=true},&key));
+    assert(digi_build(&t,p,sizeof p,"OK5TVR",(DigiPolicy){.fill=true,.last_two=false},&key));
     assert(t.data[22]==225);
     put_addr(p+15,"WIDE2-1",1);
-    assert(repeat_frame(&t,p,sizeof p,"OK5TVR",false,true));
-    p[21]|=128;assert(!repeat_frame(&t,p,sizeof p,"OK5TVR",true,true));
-    put_addr(p+15,"WIDE2-2",1);assert(!repeat_frame(&t,p,sizeof p,"OK5TVR",true,true));
+    assert(digi_build(&t,p,sizeof p,"OK5TVR",(DigiPolicy){.fill=false,.last_two=true},&key));
+    p[21]|=128;assert(!digi_build(&t,p,sizeof p,"OK5TVR",(DigiPolicy){.fill=true,.last_two=true},&key));
+    put_addr(p+15,"WIDE2-2",1);assert(!digi_build(&t,p,sizeof p,"OK5TVR",(DigiPolicy){.fill=true,.last_two=true},&key));
     double a,b;char s[32];
     assert(position("!4930.00N/01315.00E#",&a,&b)&&a==49.5&&b==13.25);
     assert(!position("!4960.00N/01315.00E#",&a,&b));

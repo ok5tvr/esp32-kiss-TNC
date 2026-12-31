@@ -23,6 +23,17 @@ static bool submit(Tx *t,const char *label){
     if(xQueueSend(outgoing,t,0))return true;
     txfail++;return false;
 }
+static atomic_uint digi_tx,digi_dup;
+static void digi_receive(const uint8_t *p,size_t n){
+    static DigiCache cache;
+    if(!cfg.tx||!(cfg.w1||cfg.w2||cfg.wide||cfg.direct))return;
+    DigiPolicy policy={cfg.w1,cfg.wide,cfg.w2,cfg.direct};
+    Tx t;unsigned key;
+    if(!digi_build(&t,p,n,cfg.call,policy,&key))return;
+    unsigned ts=now();
+    if(digi_seen(&cache,key,ts)){digi_dup++;return;}
+    if(submit(&t,"DIGI"))digi_mark(&cache,key,ts);
+}
 static bool send_info(const char *s,const char *label){
     Tx t;
     return originate(&t,cfg.call,s)&&submit(&t,label);
@@ -47,7 +58,7 @@ void pump_tx(cdc_acm_dev_hdl_t dev){
     if(now()-t.at>15){txfail++;return;}
     next=now()+4;
     esp_err_t e=cdc_acm_host_data_tx_blocking(dev,t.data,t.len,1500);
-    if(e==ESP_OK){txok++;record("USB TX",t.label);}
+    if(e==ESP_OK){if(!strcmp(t.label,"DIGI"))digi_tx++;txok++;record("USB TX",t.label);}
     else{txfail++;record("USB ERROR",esp_err_to_name(e));}
 }
 void purge_tx(void){xQueueReset(outgoing);}
@@ -78,8 +89,7 @@ static bool from_rf(Frame *f,const uint8_t *p,size_t n){
     if(position(info,&lat,&lon)){v->mapped=true;v->lat=lat;v->lon=lon;}
     if(target(info,dest))remember("RF",src,info);
     xSemaphoreGive(lock);
-    Tx t;
-    if(cfg.tx&&repeat_frame(&t,p,n,cfg.call,cfg.w1,cfg.w2))submit(&t,"DIGI");
+
     return true;
 }
 static void internet(char *line){

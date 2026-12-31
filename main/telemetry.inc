@@ -32,7 +32,7 @@ static void telemetry_task(void *arg){
             unsigned counters[3]={accepted_rf,txok,sent};
             unsigned values[5]={0,0,0,heap_caps_get_free_size(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT)/1024,strength};
             for(int i=0;i<3;i++)values[i]=counters[i]-previous[i];
-            bool flags[8]={usb_state==1,ip!=0,online,cfg.tx,cfg.w1,cfg.w2,cfg.down,cfg.auto_bc};
+            bool flags[8]={usb_state==1,ip!=0,online,cfg.tx,cfg.w1,cfg.w2||cfg.wide,cfg.down,cfg.auto_bc};
             tele_data(line,seq,values,flags);
             int t=die10,v=mv;
             char extra[48];int k=snprintf(extra,sizeof extra," U%um N%u",ts/60,(unsigned)distinct);

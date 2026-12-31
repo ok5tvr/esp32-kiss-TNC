@@ -1,4 +1,27 @@
-# OK5TVR • ESP32-S3 KISS TNC 0.6
+# OK5TVR • ESP32-S3 KISS TNC 0.7
+
+## 0.7 • Digipeater pro pozemní APRS
+
+Z 0.4–0.6 použij OTA soubor svého profilu a po restartu Ctrl+F5. Před aktualizací vypni TX. Nastavení WIDE1-1 a WIDE2-1 se přebírá. WIDE2-2 a vlastní značka jsou nové, výchozí stav je vypnuto. Na zařízení nepouštěj další DIGI současně.
+
+| Volba | Chování |
+| --- | --- |
+| Fill-in | Pouze WIDE1-1 na první pozici bez předchozího opakování. Další cesta zůstává. |
+| Pouze WIDE2-1 | Spotřebuje jeden zbývající krok WIDE2-1. Zachovává dosavadní volbu. |
+| WIDE2-2 i WIDE2-1 | Přidá vlastní značku s bitem H před WIDE2-1, nebo spotřebuje poslední WIDE2-1. Zahrnuje předchozí volbu. |
+| Přes vlastní značku a SSID | Označí vlastní adresu jako použitou jen tehdy, je-li první nepoužitá. |
+
+Pro místní doplnění pokrytí povol jen Fill-in. Širokoplošný provoz koordinuj s ostatními správci. Zařízení nekontroluje místní plán sítě. Nikdy nepřeskakuje nesplněný krok. Příklad pro OK5TVR-10 (hvězdička označuje poslední použitou adresu):
+
+- WIDE1-1,WIDE2-1 → OK5TVR-10*,WIDE2-1
+- WIDE2-2 → OK5TVR-10*,WIDE2-1
+- OK1ABC*,WIDE2-1 → OK1ABC,OK5TVR-10*
+- WIDE1-1,RFONLY → OK5TVR-10*,RFONLY (bez přenosu do APRS-IS)
+
+DIGI pracuje nad KISS portem 0, UI 03/F0, 1–256 bajtů dat, nejvýše 8 adres VIA. Binární data zůstávají beze změny. FCS spravuje rádio. DIGI odmítne chybnou posloupnost H, opakování vlastní značky, vlastní zdroj a vložení deváté adresy. Duplicitní pakety rozpoznává nezávisle na cestě po dobu 30 sekund od přijetí do TX fronty (128 položek). Zápis do USB není potvrzení vysílání. Čítač DIGI → USB zahrnuje jen úspěšné zápisy. Čítač Filtrováno patří vstupnímu filtru iGate, takže se může zvýšit i při úspěšném DIGI. Vysílání stále podléhá frontě a časování TNC.
+
+Rozsah je běžná dvouskoková síť New-N. Firmware neobsluhuje jako další krok WIDE3 až WIDE7, regionální SSn-N, RELAY, TRACE ani prosté WIDE. Nezkracuje ani neomezuje součet kroků v dalších adresách. Neposkytuje obecné AX.25 spojované služby. Ověření pravidel není certifikací celého rádia.
+Podklady: [APRS 1.2](https://ham.packet-radio.net/packet/aprs-wb2osz/APRS12b.pdf), [APRS-IS](https://www.aprs-is.net/IGateDetails.aspx).
 
 ## 0.6 • Mapa ČR a provozní grafy
 
@@ -42,7 +65,6 @@ Quansheng UV-K1(8) s Fusion 7.0.0 v režimu KISS TNC. Webové ovládání, Wi-Fi
 
 - Po první instalaci je RF TX vypnutý. Po uložení nastavení zůstává volba v NVS i po restartu a OTA. Zapni pouze s vlastní oprávněnou značkou, volným SSID a na vhodné frekvenci. V rádiu povol TX a vypni další DIGI a beacon.
 - Vlastní zprávy a beacon jdou přímo na RF bez cesty. Adresované zprávy jsou jednorázové bez automatických ACK a opakování. Historie uchovává 16 zpráv. USB TX znamená předání TNC, skutečné vysílání kontroluj druhým přijímačem. Odstup mezi rámci je nejméně 4 s. Fronta pojme 4 rámce a po 15 s je zahodí.
-- DIGI nahradí první dosud nepoužitý WIDE1-1 nebo WIDE2-1 vlastní značkou s použitým bitem. Oba aliasy se zapínají samostatně. WIDE2-2 se nepřepisuje.
 - RF → IS posílá přes ověřené přihlášení. IS → RF vyžaduje současně RF TX a oba směry. Přenáší jen adresované zprávy v zapouzdření třetí strany pro stanice přímo slyšené do 30 minut. Blokuje místní odesílatele, příjemce zaznamenané přes internet, zakázané cesty a opakované zprávy. Rozhoduje podle aktuální paměti a dostupného datového toku serveru. Po restartu je paměť prázdná.
 - Poloha v desetinných stupních, západ a jih záporně. Zadej dvojici tabulka/symbol, například /# nebo /-. Automatický beacon se poprvé zařadí 30 s po připojení TNC, další po 5–180 min. Komentář má nejvýše 50 bajtů.
 - Mapa je lokální souřadnicová síť s odkazy do OpenStreetMap. Uchovává poslední polohy v tabulce 32 stanic. Podporuje nekomprimované APRS polohy !, =, / a @ bez nejednoznačnosti. Mic-E a komprimované formáty se na mapě nezobrazí.

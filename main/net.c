@@ -28,6 +28,8 @@ typedef struct {
     _Alignas(8) int tmin;
     bool trf,tis;
     _Alignas(8) bool voltage;
+    _Alignas(8) bool wide;
+    bool direct;
 } Config;
 static Config cfg={.host="rotate.aprs2.net",.minutes=30,.tmin=30,.sym="/#",.port=14580};
 static nvs_handle_t nv;
@@ -60,6 +62,7 @@ void radio_frame(const uint8_t *p,size_t n,bool test){
     static unsigned cursor;
     total++;
     if(test){tests++;record("TEST","PASS - Fusion USB RX");return;}
+    digi_receive(p,n);
     Frame f={.at=now()};
     if(!convert(&f,p,n,cfg.call[0]?cfg.call:"LOCAL")){blocked++;return;}
     for(int j=0;j<48;j++)
@@ -82,7 +85,7 @@ static bool write_all(int fd,const char *s){
 }
 static void session(int fd){
     char buf[256],line[520];
-    snprintf(buf,sizeof buf,"user %s pass %s vers OK5TVR 0.6\r\n",cfg.call,cfg.pass);
+    snprintf(buf,sizeof buf,"user %s pass %s vers OK5TVR 0.7\r\n",cfg.call,cfg.pass);
     status="Přihlášení";
     if(!write_all(fd,buf))return;
     unsigned start=now(),last=start,ping=start,k=0;
@@ -174,7 +177,7 @@ static bool read_config(cJSON *j,Config *c){
         !strchr("/\\",c->sym[0])||c->sym[1]<33||c->sym[1]>126||
         !field(j,"comment",c->comment,sizeof c->comment,false))return false;
 #define FLAG(name) c->name=cJSON_IsTrue(cJSON_GetObjectItem(j,#name))
-    FLAG(tx);FLAG(w1);FLAG(w2);FLAG(down);FLAG(loc);FLAG(auto_bc);
+    FLAG(tx);FLAG(wide);FLAG(direct);FLAG(w1);FLAG(w2);FLAG(down);FLAG(loc);FLAG(auto_bc);
     c->lat=cJSON_GetNumberValue(cJSON_GetObjectItem(j,"lat"));
     c->lon=cJSON_GetNumberValue(cJSON_GetObjectItem(j,"lon"));
     double minutes=cJSON_GetNumberValue(cJSON_GetObjectItem(j,"minutes"));
@@ -185,7 +188,7 @@ static bool read_config(cJSON *j,Config *c){
     double interval=cJSON_GetNumberValue(cJSON_GetObjectItem(j,"tmin"));
     if(!(interval>=5&&interval<=180)||(c->trf&&!c->tx)||(c->tis&&!c->enabled))return false;
     c->tmin=(int)interval;
-    if(!c->tx)c->down=c->w1=c->w2=c->auto_bc=false;
+    if(!c->tx)c->wide=c->direct=c->down=c->w1=c->w2=c->auto_bc=false;
     if((c->down&&!c->enabled)||(c->auto_bc&&!c->loc))return false;
     return !c->enabled||(c->call[0]&&strncmp(c->call,"NOCALL",6)&&c->pass[0]&&
         strspn(c->pass,"0123456789")==strlen(c->pass)&&atoi(c->pass)<=32767);
@@ -225,7 +228,7 @@ static esp_err_t api(httpd_req_t *r){
         }
         bool ok=read_config(j,&next);cJSON_Delete(j);
         if(!ok)return httpd_resp_send_err(r,HTTPD_400_BAD_REQUEST,"Config");
-        if(nvs_set_blob(nv,"cfg6",&next,sizeof next)!=ESP_OK||nvs_commit(nv)!=ESP_OK)
+        if(nvs_set_blob(nv,"cfg7",&next,sizeof next)!=ESP_OK||nvs_commit(nv)!=ESP_OK)
             return httpd_resp_send_500(r);
         httpd_resp_sendstr(r,"OK");vTaskDelay(pdMS_TO_TICKS(700));esp_restart();
     }
@@ -244,7 +247,7 @@ static esp_err_t api(httpd_req_t *r){
     cJSON_AddNumberToObject(j,"uptime",now());
 #define STAT(x) cJSON_AddNumberToObject(j,#x,x)
     STAT(total);STAT(tests);STAT(sent);STAT(duplicates);STAT(blocked);STAT(dropped);
-    STAT(txok);STAT(txfail);
+    STAT(digi_tx);STAT(digi_dup);STAT(txok);STAT(txfail);
 #define BOOL(x) cJSON_AddBoolToObject(j,#x,cfg.x)
     BOOL(trf);BOOL(tis);STAT(tele_rf);STAT(tele_is);
     BOOL(voltage);STAT(mv);STAT(die10);STAT(distinct);
@@ -252,7 +255,7 @@ static esp_err_t api(httpd_req_t *r){
     cJSON_AddTrueToObject(j,"builtin");
 #endif
     cJSON_AddNumberToObject(j,"tmin",cfg.tmin);
-    BOOL(tx);BOOL(w1);BOOL(w2);BOOL(down);BOOL(loc);BOOL(auto_bc);
+    BOOL(tx);BOOL(wide);BOOL(direct);BOOL(w1);BOOL(w2);BOOL(down);BOOL(loc);BOOL(auto_bc);
     cJSON_AddStringToObject(j,"sym",cfg.sym);cJSON_AddStringToObject(j,"comment",cfg.comment);
     cJSON_AddNumberToObject(j,"lat",cfg.lat);cJSON_AddNumberToObject(j,"lon",cfg.lon);
     cJSON_AddNumberToObject(j,"minutes",cfg.minutes);
@@ -281,7 +284,8 @@ void network_start(void){
     ESP_ERROR_CHECK(nvs_flash_init());ESP_ERROR_CHECK(nvs_open("igate03",NVS_READWRITE,&nv));
     size_t n=sizeof cfg;
     Config saved={0};
-    if(nvs_get_blob(nv,"cfg6",&saved,&n)==ESP_OK&&n==sizeof saved)cfg=saved;
+    if(nvs_get_blob(nv,"cfg7",&saved,&n)==ESP_OK&&n==sizeof saved)cfg=saved;
+    else if((n=sizeof saved,nvs_get_blob(nv,"cfg6",&saved,&n)==ESP_OK)&&n==offsetof(Config,wide))memcpy(&cfg,&saved,n);
     else if((n=sizeof saved,nvs_get_blob(nv,"cfg5",&saved,&n)==ESP_OK)&&n==offsetof(Config,voltage))memcpy(&cfg,&saved,n);
     else if((n=sizeof saved,nvs_get_blob(nv,"cfg4",&saved,&n)==ESP_OK)&&n==offsetof(Config,tmin))
         memcpy(&cfg,&saved,n);

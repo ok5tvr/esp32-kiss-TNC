@@ -24,26 +24,7 @@ static bool originate(Tx *t,const char *call,const char *info){
     put_addr(p,"APRS",128);put_addr(p+7,call,1);p[14]=3;p[15]=240;
     memcpy(p+16,info,strlen(info));return encode(t,p,16+strlen(info));
 }
-// Input is validated by convert(), includes the KISS port byte.
-static bool repeat_frame(Tx *t,const uint8_t *p,size_t n,const char *call,bool w1,bool w2){
-    if(n<25||n>329||(p[14]&1)||!address(call))return false;
-    uint8_t raw[328],own[7],a[7];put_addr(own,call,0);
-    size_t i=15,next=0;
-    for(;i+7<=n;i+=7){
-        if(!memcmp(p+i,own,6)&&!((p[i+6]^own[6])&30))return false;
-        if(!(p[i+6]&128)&&!next)next=i;
-        if(p[i+6]&1)break;
-    }
-    if(!next||i+7>n)return false;
-    bool match=false;
-    for(int k=1;k<=2;k++){
-        put_addr(a,k==1?"WIDE1-1":"WIDE2-1",0);
-        if((k==1?w1:w2)&&!memcmp(p+next,a,6)&&!((p[next+6]^a[6])&30))match=true;
-    }
-    if(!match)return false;
-    memcpy(raw,p+1,n-1);put_addr(raw+next-1,call,128|(p[next+6]&1));
-    return encode(t,raw,n-1);
-}
+#include "digi.h"
 static bool position(const char *s,double *lat,double *lon){
     if(!*s)return false;
     int offset=(*s=='!'||*s=='=')?1:(*s=='/'||*s=='@')?8:0;
