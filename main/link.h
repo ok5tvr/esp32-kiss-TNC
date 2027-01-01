@@ -38,3 +38,15 @@ static inline bool live_packet(uint8_t *p,size_t n,unsigned port,bool *waiting){
     if(n<17||p[0]!=(port<<4))return false;
     p[0]=0;return true;
 }
+
+// OK1CDJ SOFT TNC sends command 6 and a space-separated diagnostic line.
+static inline bool soft_reply(const uint8_t *p,size_t n){
+    if(n<10||p[0]!=6||p[1]!='D'||p[2]!=' ')return false;
+    unsigned fields=0;
+    for(size_t i=3;i<n;i++){
+        if(p[i]==' ')continue;
+        if(p[i]<'0'||p[i]>'9')return false;
+        if(p[i-1]==' ')fields++;
+    }
+    return fields>=4;
+}

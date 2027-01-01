@@ -154,6 +154,7 @@ static void ble_loop16(void){
             Chunk16 c;
             for(int i=0;i<32&&xQueueReceive(fragments,&c,0)==pdTRUE;i++){
                 for(unsigned j=0;j<c.len;j++)feed(&parser,c.b[j]);
+                bad16=parser.errors;
                 if(!waiting16&&phase16==WAIT16){
                     phase16=LIVE16;usb_state=1;usb_ready();
                 }

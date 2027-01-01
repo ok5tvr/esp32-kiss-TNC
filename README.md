@@ -1,14 +1,54 @@
-# OK5TVR • ESP32-S3 KISS TNC 0.15
+# OK5TVR • ESP32-S3 KISS TNC 0.16
 
-APRS digipeater a iGate na ESP32-S3 pro radiostanici Quansheng UV-K1 s firmwarem Fusion. Stanice se připojuje přes USB v režimu KISS TNC. Webové rozhraní v češtině a angličtině ukazuje polohy stanic, přímý dosah a stav DIGI.
+APRS digipeater a iGate na ESP32-S3 pro Quansheng UV-K1 s Fusion a Baofeng UV-5R Mini s OpenUV. Komunikuje s KISS TNC. Webové rozhraní v češtině a angličtině ukazuje polohy stanic, přímý dosah a stav DIGI.
 
-An ESP32-S3 APRS digipeater and iGate for the Quansheng UV-K1 running Fusion in USB KISS TNC mode. The Czech and English web interface shows station locations, direct RF coverage and digipeater activity.
+An ESP32-S3 APRS digipeater and iGate for Quansheng UV-K1 (Fusion) and Baofeng UV-5R Mini (OpenUV). The Czech and English web interface shows station locations, direct RF coverage and digipeater activity.
 
 [![Mapa slyšených stanic APRS a poslední příjem na OK5TVR-10 / APRS station map and recent packets](docs/screenshots/map.webp)](docs/screenshots/map.webp)
 
 [Galerie webového rozhraní / Web interface gallery](docs/screenshots/README.md)
 
-## Zapojení USB-C / USB-C wiring
+## 0.16 • Radiostanice a TNC / Radio and TNC
+
+V **Nastavení → Radiostanice a TNC** vyber jeden profil. Po uložení se ESP restartuje.
+Výchozím profilem i při přechodu z verze 0.15 je Quansheng. Před OTA zálohuj konfiguraci a po OTA obnov stránku (Ctrl+F5).
+Při změně profilu web vypne volbu TX. Začni příjmem a zkontroluj nastavení před opětovným povolením TX.
+
+| Profil / Profile | Připojení / Link | Aplikace v rádiu / Radio app |
+| --- | --- | --- |
+| Quansheng UV-K1 | USB CDC 36B7:FFFF IF0, DTR ON, RTS OFF | Fusion KISS TNC |
+| Baofeng UV-5R Mini · kabel | K1 USB-UART, 115200 Bd, 8N1, port 0 | [OK1CDJ SOFT TNC](https://github.com/ok1cdj/UV-5R-Mini-TNC) |
+| Baofeng UV-5R Mini · BLE | BLE GATT, UV5RKISS | [runestone74 APRS KISS](https://github.com/runestone74/openuv-aprs-kiss) |
+| Generic KISS | USB-UART, 9600 / 19200 / 38400 / 57600 / 115200 Bd, 8N1 | KISS port 0–15 |
+
+### UV-5R Mini • programovací kabel K1
+
+1. Na rádiu s Open UV-5R Mini nainstaluj [SOFT TNC](https://megathelegend.github.io/Open-UV5R-Mini/remote.html?add=ok1cdj/UV-5R-Mini-TNC#apps). Použij verzi s diagnostikou D/d, např. 0.94. Zavři programovací aplikaci na PC.
+2. Nastav VFO na lokální APRS frekvenci (v ČR 144,800 MHz), simplex bez tónů. Spusť SOFT TNC, tlačítky UP/DOWN vyber **VFO**. Režim přenosu zvuku přes # nech vypnutý. Tlačítko 0 se týká Bluetooth.
+3. Dvojitý konektor K1 zapoj do boční zásuvky Baofengu. USB konec programovacího kabelu připoj k USB Host ESP32-S3. U Drátku použij napájený nativní host a vhodnou datovou redukci pro konektor kabelu. Port USB-UART desky je určen pro konzoli. Rádio napájej samostatně.
+4. V ESP vyber kabelový profil Baofeng. Ovladač zkouší rozhraní 0 převodníků CH340 (1A86:7523), CH341 (1A86:5523), CP210x (10C4:EA60) a klasického PL2303HX (067B:2303). Jiné revize, HXN a klony mohou mít odlišné řízení. Poslední USB VID/PID a stav jsou v nastavení.
+5. ESP si vyžádá diagnostiku příkazem KISS D a ukončí ji příkazem d. Bez odpovědi nepovolí předávání TX. Zkoušku opakuje po delším klidu. Generic KISS tuto kontrolu nemá.
+6. **Test příjmu** čeká na další datový rámec. Pak ověř značku, polohu, frekvenci a povolení TX. **Test TX** po potvrzení skutečně odešle uložený beacon. Přenos do TNC nezaručuje odvysílání, ověř jej druhým přijímačem.
+
+### UV-5R Mini • Bluetooth LE
+
+Spusť APRS KISS od runestone74, nastav stabilní adresu, odpoj ostatní klienty. Ulož BLE profil s prázdnou MAC a vypnutým TX.
+Po restartu se v nastavení zobrazí nalezené adresy UV5RKISS. Vyber svoji a ulož. ESP připojuje jen zadanou adresu a kontroluje službu a charakteristiky.
+Ukládané rámce před END po dotazu AGE se zahodí ještě před zpracováním APRS. Aplikace bez tohoto rozšíření není s tímto profilem kompatibilní.
+BLE spojení nemá ověřené párování. Filtr adres nechrání rádio před jinými klienty. Pro vzdálené QTH preferuj kabel.
+Při vypnuté automatické obnově lze spojení obnovit přes Servis → Restart TNC. Sleduj počty relací, chyb, vynechaných rámců a volnou paměť.
+
+**Stav testů.** Nové profily jsou experimentální. Před bezobslužným provozem ověř příjem, TX, odpojení kabelu, návrat aplikace po výpadku napájení a současný provoz s Wi-Fi. ESP samo nespustí aplikaci v rádiu.
+Při lokálním sestavení použij čistou konfiguraci SDK s aktivním NimBLE. Starý vygenerovaný sdkconfig.dratek, sdkconfig.otg nebo sdkconfig.devkit před sestavením zálohuj mimo projekt a nech znovu vytvořit.
+
+### English quick start
+
+Select one link in **Settings → Radio and TNC** and save. Existing installations default to Fusion. New links are experimental.
+For a wired Mini, start OK1CDJ SOFT TNC with D/d diagnostics, choose VFO on the local simplex APRS frequency, leave audio streaming off and connect the K1 programming lead to the ESP USB host. Power the radio separately. ESP checks the app before enabling the TX path.
+For BLE use runestone74 APRS KISS with a stable address. Save once with TX disabled and an empty MAC, then select the discovered peer and save again. The receiver waits for END after requesting AGE to exclude cached traffic. BLE is unpaired. Prefer a cable for unattended use.
+Test reception first. The TX test sends a real position beacon after confirmation. Verify it on another receiver and test recovery after a power cycle. Use a fresh SDK configuration with NimBLE enabled when upgrading local builds.
+
+## Quansheng UV-K1 • Zapojení USB-C / USB-C wiring
 
 ![Zapojení ESP32-S3, splitteru i-tec, stanice Quansheng a zdroje 5 V](docs/usb-c.svg)
 
@@ -156,7 +196,7 @@ První zpráva T# přijde na řadu po 60 s. PARM, UNIT, EQNS a BITS se posílaj�
 | Heap | Volná interní paměť v KiB |
 | WiFi | Absolutní hodnota RSSI domácí Wi-Fi, EQNS převede na záporné dBm. 0 znamená nedostupný údaj. |
 
-První tři hodnoty jsou přírůstky od posledního zařazení vzorku. Maximum každého kanálu je 255. Osm bitů zleva označuje USB s DTR, IP domácí sítě, ověřené APRS-IS, povolení TX, WIDE1-1, WIDE2-1, IS → RF a automatický beacon. Jednička znamená aktivní stav. Počítadla telemetrie na webu udávají počet vzorků vložených do front pro daný výstup. Nejde o potvrzení příjmu.
+První tři hodnoty jsou přírůstky od posledního zařazení vzorku. Maximum každého kanálu je 255. Osm bitů zleva označuje připojení TNC, IP domácí sítě, ověřené APRS-IS, povolení TX, WIDE1-1, WIDE2-1, IS → RF a automatický beacon. Jednička znamená aktivní stav. Počítadla telemetrie na webu udávají počet vzorků vložených do front pro daný výstup. Nejde o potvrzení příjmu.
 
 Quansheng UV-K1(8) s Fusion 7.0.0 v režimu KISS TNC. Webové ovládání, Wi-Fi, USB Host CDC-ACM, APRS iGate a digipeater. ESP32-C5 nemá potřebný USB Host.
 
@@ -175,14 +215,14 @@ Quansheng UV-K1(8) s Fusion 7.0.0 v režimu KISS TNC. Webové ovládání, Wi-Fi
 - Mapa je lokální souřadnicová síť s odkazy do OpenStreetMap. Uchovává poslední polohy v tabulce 32 stanic. Podporuje nekomprimované APRS polohy !, =, / a @ bez nejednoznačnosti. Podporuje také komprimované polohy a Mic-E.
 - Testování začni s vypnutým TX a klávesou 2. Před zapnutím automatických funkcí ověř ruční beacon druhým přijímačem. Zprávy používej ideálně v ASCII.
 
-Připojuj pouze testovanou stanici. Otevírá pouze 36B7:FFFF, rozhraní 0. VID/PID identifikuje typ zařízení, nikoli spuštěnou aplikaci.
+Připojuj pouze testovanou stanici. V profilu Fusion otevírá pouze 36B7:FFFF, rozhraní 0. VID/PID identifikuje typ zařízení, nikoli spuštěnou aplikaci.
 Vypni ve stanici automatický beacon a DIGI, pokud chceš čistě poslechový test.
 
 ## Výběr desky
 
 | Profil | Deska | Flash | USB Host |
 | --- | --- | --- | --- |
-| **dratek** (výchozí) | [Drátek 180247 ESP32-S3 N16R8](https://dratek.cz/arduino-platforma/180247-esp32-s3-n16r8-vyvojovy-modul-s-wifi-a-ble-5.0-nespajeny-s-pinovou-listou-v-baleni.html) | 16 MB | [USB-C s i-tec](#zapojení-usb-c--usb-c-wiring) nebo vlastní zásuvka USB-A |
+| **dratek** (výchozí) | [Drátek 180247 ESP32-S3 N16R8](https://dratek.cz/arduino-platforma/180247-esp32-s3-n16r8-vyvojovy-modul-s-wifi-a-ble-5.0-nespajeny-s-pinovou-listou-v-baleni.html) | 16 MB | [USB-C s i-tec](#quansheng-uv-k1--zapojení-usb-c--usb-c-wiring) nebo vlastní zásuvka USB-A |
 | devkit | ESP32-S3 DevKitC-1 | 8 MB | Vlastní zásuvka USB-A |
 | otg | Espressif ESP32-S3-USB-OTG | 8 MB | Vestavěná zásuvka s řízením napájení |
 

@@ -2,6 +2,9 @@
 #include <assert.h>
 #include <stdio.h>
 int main(void){
+    uint8_t diag[]={6,'D',' ','1',' ','2',' ','3',' ','4'};
+    assert(soft_reply(diag,sizeof diag)&&!soft_reply(diag,sizeof diag-1));
+    diag[5]='X';assert(!soft_reply(diag,sizeof diag));
     Link l={.mode=MINI_CABLE,.baud=115200};
     assert(valid_link(&l));
     l.kport=2;assert(!valid_link(&l));

@@ -10,6 +10,7 @@ void network_start(void);
 extern const Link *link_config16(void);
 static Link link16;
 static bool waiting16;
+static atomic_bool diag16;
 static atomic_uint filtered16,bad16,found_usb16;
 static atomic_int profile16;
 static void route16(uint8_t *,size_t);
@@ -80,6 +81,10 @@ void purge_tx(void);
 #include "serial.inc"
 #include "ble.inc"
 static void route16(uint8_t *p,size_t n){
+    if(link16.mode==MINI_CABLE){
+        if(soft_reply(p,n)){diag16=true;return;}
+        if(usb_state!=1){filtered16++;return;}
+    }
     if(!live_packet(p,n,link16.kport,&waiting16)){filtered16++;return;}
     radio_frame(p,n,link16.mode==FUSION&&fusion_test(p,n));
 }
@@ -98,6 +103,17 @@ void link_stats16(cJSON *j){
     cJSON_AddStringToObject(j,"adapter",link_config16()->mode==MINI_BLE?phases[phase16]:profile?adapters[profile-1].name:"-");
     cJSON_AddNumberToObject(j,"filtered",filtered16);
     cJSON_AddNumberToObject(j,"parseErrors",bad16);
+}
+// Do not arm a bare USB adapter. Verify the app even on a quiet channel.
+static esp_err_t verify16(cdc_acm_dev_hdl_t dev){
+    uint8_t request[]={192,6,'D',192};
+    diag16=false;
+    esp_err_t e=cdc_acm_host_data_tx_blocking(dev,request,4,700);
+    if(e!=ESP_OK)return e;
+    for(unsigned i=0;i<35&&!diag16;i++)vTaskDelay(pdMS_TO_TICKS(100));
+    request[2]='d';
+    e=cdc_acm_host_data_tx_blocking(dev,request,4,700);
+    return diag16?e:ESP_ERR_TIMEOUT;
 }
 void app_main(void){
     network_start();
@@ -142,7 +158,7 @@ void app_main(void){
         cdc_acm_dev_hdl_t dev=NULL;
         esp_err_t err=cdc_acm_host_open(adapters[idx].vid,adapters[idx].pid,INTERFACE,&cfg,&dev);
         if(err!=ESP_OK){
-            if(idx)continue;
+            if(idx){vTaskDelay(pdMS_TO_TICKS(40));continue;}
             printf("OPEN: %s\n",esp_err_to_name(err));
             vTaskDelay(pdMS_TO_TICKS(1000));continue;
         }
@@ -150,6 +166,7 @@ void app_main(void){
         // Fusion checks dtr_enable before serial_write. TX requires explicit web opt-in.
         profile16=idx+1;
         err=idx?serial_setup(dev,idx,link16.baud):cdc_acm_host_set_control_line_state(dev,true,false);
+        if(err==ESP_OK&&link16.mode==MINI_CABLE)err=verify16(dev);
         if(idx)printf("%s %u 8N1: %s\n",adapters[idx].name,link16.baud,esp_err_to_name(err));
         else
         printf("DTR ON, RTS OFF: %s\n",esp_err_to_name(err));
@@ -158,12 +175,16 @@ void app_main(void){
             if(!idx)puts("Press 2 in KISS TNC for USB RX test");
             while(!xSemaphoreTake(gone,pdMS_TO_TICKS(100))&&!usb_retry()){
                 radio_alive();
-                if(!idx&&probe_due()&&cdc_acm_host_set_control_line_state(dev,true,false)!=ESP_OK){usb_error();break;}
+                if(probe_due()){
+                    if(!idx)err=cdc_acm_host_set_control_line_state(dev,true,false);
+                    else if(link16.mode==MINI_CABLE)err=verify16(dev);
+                    if(err!=ESP_OK){usb_error();break;}
+                }
                 pump_tx(dev);
             }
         }else{
             usb_state=-1;
-            usb_error();
+            usb_error();usb_retry();
             vTaskDelay(pdMS_TO_TICKS(1000));
         }
         enabled=link16.reconnect;profile16=0;usb_state=0;

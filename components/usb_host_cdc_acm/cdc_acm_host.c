@@ -800,6 +800,12 @@ static void notif_xfer_cb(usb_transfer_t *transfer)
 
     if (cdc_acm_is_transfer_completed(transfer)) {
         cdc_notification_t *notif = (cdc_notification_t *)transfer->data_buffer;
+        // Vendor UART status packets (e.g. CH340) are not CDC notifications.
+        if (!cdc_dev->cdc_func_desc_cnt || transfer->actual_num_bytes < 8 ||
+            (notif->bNotificationCode == USB_CDC_NOTIF_SERIAL_STATE && transfer->actual_num_bytes < 10)) {
+            usb_host_transfer_submit(cdc_dev->notif.xfer);
+            return;
+        }
         switch (notif->bNotificationCode) {
         case USB_CDC_NOTIF_NETWORK_CONNECTION: {
             if (cdc_dev->notif.cb) {
