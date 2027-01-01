@@ -1,4 +1,14 @@
-# OK5TVR • ESP32-S3 KISS TNC 0.13
+# OK5TVR • ESP32-S3 KISS TNC 0.14
+
+## 0.14 • Měření přímého dosahu / Direct coverage
+
+- Nastavení → Poloha a beacon → Používat zadanou polohu. Pro vzdálenost a azimut je potřeba skutečná poloha QTH. Automatický beacon, TX ani připojení k internetu nejsou pro měření potřeba.
+- Pokrytí měří příchozí rámce RF UI 03/F0 před filtrem iGate. Započítá RFONLY i NOGATE, ale pravidla jejich předávání se nemění. Nezapočítává vlastní zdroj, TCPIP/TCPXX ani zapouzdřené pakety. Záložka Stanice nadále vychází z filtru iGate, počty se proto mohou lišit.
+- Přímý příjem znamená cestu bez použitého kroku H. Nevyužitý WIDE1-1 tedy nevadí. Stejná data se stejným zdrojem a cílem v okně 30 s počítáme jednou (96 položek). Pokud je první kopie přes DIGI, přímá kopie dostane přednost. Sousedé se počítají ze všech kopií přes DIGI před deduplikací.
+- Graf ukazuje maxima po sektorech 10° ve zvolených hodinových úsecích od startu včetně aktuálního. Vzdálenost ukládáme v metrech, přesnost závisí na přijaté poloze. Zpráva bez polohy ani souřadnice 0,0 nezvětší dosah. Jde o pozorované přímé příjmy, nikoli o zaručený dosah vysílače.
+- Mapa → Pouze přímé polohy má vlastní paměť až 64 značek a stejnou volbu období jako Pokrytí. Zobrazuje poslední přímou polohu, která může být u pohybující se stanice jiná než maximum v grafu. Přehled se načítá po 15 sekundách. Data v RAM se restartem vymažou.
+
+Set the QTH coordinates and enable the configured position for distance and bearing. The coverage view measures RF before iGate filtering, prefers direct copies, and ignores relayed positions for range. The map retains the latest direct position per station. The plot shows sector maxima. The shared interval selector includes the current partial hour. History is kept in RAM until reboot.
 
 ## 0.13 • Bulletiny / Bulletins
 
@@ -29,7 +39,7 @@ Před nasazením vypni TX v konfiguraci a otestuj zařízení s místním přís
 - Diagnostika uvádí důvody odmítnutí v posledních událostech. OWN je vlastní zdroj, LOOP vlastní značka v cestě, NO HOP vyčerpaná cesta, PATH nevyhovující cesta, INET internetová cesta, DUPE duplicita, CANCEL zrušená kopie. Zastavení TX se ukládá do NVS a vyprázdní frontu. Nevypne již odeslaný rámec v TNC. Export nastavení neobsahuje tajné údaje. HTTP používej jen v důvěryhodné síti nebo přes VPN.
 - Dohled sleduje běh USB Host, obsluhy CDC, telemetrie a aktivního síťového klienta. Klid na kanálu není závada. Po 10 minutách bez rámců se kontroluje odpověď na DTR. Při chybě se znovu otevře CDC. Po 45 a 150 s bez spojení se obnoví logický USB port. Neodpojí externí VBUS. Po 360 s bez USB nebo při zaseknutí sledované úlohy lze automaticky restartovat ESP nejvýše dvakrát, rozpočet se obnoví po 15 minutách stabilního provozu. Posledních 8 příčin resetu zůstává v NVS. Dohled není nezávislý hardwarový watchdog.
 - Volitelný externí RESET je standardně vypnut. Pouze pro vlastní hardware lze při kompilaci definovat QTH_RESET_GPIO pro aktivní vysoký impuls 700 ms na vhodný externí ovladač resetu, ručně nebo po 240 s bez USB. GPIO nenapájí rádio.
-- Statistiky jsou v RAM od startu, 24 hodinových úseků včetně aktuálního. Dosah po 10° s rozlišením 0,5 km počítá pouze přímé polohy s QTH. RX je po filtraci iGate a deduplikaci. Přehled sousedů vychází z poslední použité adresy v cestě, která může být alias. Limity jsou 24 sousedů, 64 opakovaných zdrojů, 128 unikátních RF značek, 32 stanic na mapě a 100 úspěšných předání DIGI do USB.
+- Statistiky jsou v RAM od startu, 24 hodinových úseků včetně aktuálního. Aktuální pravidla měření viz 0.14. Přehled sousedů vychází z poslední použité adresy v cestě, která může být alias. Limity jsou 24 sousedů, 64 opakovaných zdrojů, 128 unikátních RF značek, 32 stanic na mapě a 100 úspěšných předání DIGI do USB.
 - Před odjezdem z QTH vyzkoušej studený start včetně návratu Fusion do KISS, provoz bez sítě, odpojení a připojení rádia, omezení provozu, funkci STOP po restartu a ověř RF druhým přijímačem.
 ## 0.10 • Mic-E a pohyb
 

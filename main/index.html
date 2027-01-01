@@ -112,13 +112,14 @@ pre,#preview{padding:14px;background:#f4f7f8;color:#26454c;white-space:pre-wrap;
 #blnRows .row{justify-content:flex-start;gap:6px 12px}
 #blnRows small:last-child{margin-left:auto}
 #blnRows p{white-space:pre-wrap;margin:8px 0 0;font-size:16px}
+#mapHours{width:auto;margin:0;padding:5px 10px}#sectors{white-space:pre-wrap;display:block;margin-top:8px}
 </style>
 <body>
 <header><div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a2 2 0 1 1 0 4 2 2 0 0 1 0-4M7.8 5a6.5 6.5 0 0 0 0 10M16.2 5a6.5 6.5 0 0 1 0 10M5 2a10 10 0 0 0 0 16M19 2a10 10 0 0 1 0 16M12 12l-3 10m3-10 3 10"/></svg><div><strong id="identity">OK5TVR</strong><small>APRS DIGI · KISS</small></div></div>
 <div id="health" hidden><span>USB <b id="usb"></b></span><span>Wi-Fi <b id="ip"></b></span><span>APRS-IS <b id="is"></b></span><button id="air" data-link="service"></button></div>
 <div class="langs"><button id="cs" lang="cs">CS</button><button id="en" lang="en">EN</button></div></header>
 <p id="msg" role="status"></p>
-<section id="auth"><div class="sign"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a2 2 0 1 1 0 4 2 2 0 0 1 0-4M7.8 5a6.5 6.5 0 0 0 0 10M16.2 5a6.5 6.5 0 0 1 0 10M5 2a10 10 0 0 0 0 16M19 2a10 10 0 0 1 0 16M12 12l-3 10m3-10 3 10"/></svg></div><h1>Přihlášení ke stanici</h1><form id="login"><label>Klíč ze sériového monitoru<input required type="password" id="key" autocomplete="current-password"></label><button>Přihlásit se</button></form><small>ESP32-S3 · UV-K1 · v0.13</small></section>
+<section id="auth"><div class="sign"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a2 2 0 1 1 0 4 2 2 0 0 1 0-4M7.8 5a6.5 6.5 0 0 0 0 10M16.2 5a6.5 6.5 0 0 1 0 10M5 2a10 10 0 0 0 0 16M19 2a10 10 0 0 1 0 16M12 12l-3 10m3-10 3 10"/></svg></div><h1>Přihlášení ke stanici</h1><form id="login"><label>Klíč ze sériového monitoru<input required type="password" id="key" autocomplete="current-password"></label><button>Přihlásit se</button></form><small>ESP32-S3 · UV-K1 · v0.14</small></section>
 <main hidden id="dash">
 <nav><button data-page="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15M15 6v15"/></svg>Mapa</button>
 <button data-page="stations"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a2 2 0 1 1 0 4 2 2 0 0 1 0-4M7.8 5a6.5 6.5 0 0 0 0 10M16.2 5a6.5 6.5 0 0 1 0 10M5 2a10 10 0 0 0 0 16M19 2a10 10 0 0 1 0 16M12 12l-3 10m3-10 3 10"/></svg>Stanice</button>
@@ -129,12 +130,12 @@ pre,#preview{padding:14px;background:#f4f7f8;color:#26454c;white-space:pre-wrap;
 <button data-page="monitor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v16H3zM7 9l3 3-3 3m6 0h4"/></svg>Monitor</button>
 <button data-page="service"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 7a6 6 0 0 1-8 7l-7 7-3-3 7-7a6 6 0 0 1 7-8l-4 4 4 4 4-4z"/></svg>Servis</button>
 <button data-page="config"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h4m4 0h8M4 12h10m4 0h2M4 18h4m4 0h8M8 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M14 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M8 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg>Nastavení</button>
-<small>v0.13</small></nav>
+<small>v0.14</small></nav>
 <div class="workspace">
 <div class="page" id="view-map" hidden>
 <div class="overview"><div>
 <div class="row heading"><h2>Mapa stanic</h2><span id="mapcount"></span></div>
-<div class="row filters"><label><input id="zoom" type="checkbox"> Přizpůsobit stanicím</label><label><input id="directMap" type="checkbox"> Pouze přímé polohy</label></div>
+<div class="row filters"><label><input id="zoom" type="checkbox"> Přizpůsobit stanicím</label><label><input id="directMap" type="checkbox"> Pouze přímé polohy</label><select hidden id="mapHours" aria-label="Počet hodin"><option value="1">1 h</option><option value="6">6 h</option><option value="12">12 h</option><option value="24" selected>24 h</option></select></div>
 <canvas id="map" width="920" height="530"></canvas>
 <div class="row legend"><span><i></i> Vlastní QTH</span><span><i></i> Slyšená stanice</span><small>Natural Earth · OpenStreetMap ↗</small></div>
 <div id="points" class="row"></div></div>
@@ -174,12 +175,12 @@ pre,#preview{padding:14px;background:#f4f7f8;color:#26454c;white-space:pre-wrap;
 <div class="page" id="view-range" hidden>
 <details id="coverage"><summary>Pokrytí a provoz DIGI</summary>
 <p class="row"><select id="spanHours" aria-label="Počet hodin"><option>1</option><option>6</option><option>12</option><option selected>24</option></select>
-<small>Hodinové úseky od startu včetně právě probíhajícího • RAM</small></p>
+<small>Hodinové úseky od startu včetně aktuálního • měřeno na RF před filtrem iGate</small></p>
 <p id="totals"></p>
-<div class="grid"><div><b>Přímý dosah po 10°</b><canvas width="380" height="360" id="polar"></canvas><small id="far"></small></div>
+<div class="grid"><div><b>Přímý dosah po 10°</b><canvas width="380" height="360" id="polar"></canvas><small id="far"></small><small id="sectors"></small></div>
 <div><b>Pakety po hodinách</b><canvas width="380" height="260" id="bars"></canvas><small>Nejstarší vlevo • tyrkysová RX po filtraci • žlutá DIGI → USB</small></div></div>
 <div class="grid"><div><b>Opakované zdroje</b><pre id="sources"></pre></div><div><b>Poslední použité digi</b><pre id="neighbors"></pre></div></div>
-<b>Posledních 100 DIGI → USB • od startu</b><pre id="paths"></pre>
+<b>DIGI → USB • výběr z posledních 100 předání</b><pre id="paths"></pre>
 </details>
 </div>
 <div class="page" id="view-telemetry" hidden>
@@ -298,13 +299,13 @@ const labels={
  "Odeslat na RF": "Send via RF",
  "Vyslat polohu": "Send position",
  "Pokrytí a provoz DIGI": "Coverage and DIGI activity",
- "Hodinové úseky od startu včetně právě probíhajícího • RAM": "Hourly intervals since boot including the current hour • RAM",
+ "Hodinové úseky od startu včetně aktuálního • měřeno na RF před filtrem iGate": "Hourly intervals since boot including the current hour • RF before iGate filtering",
  "Přímý dosah po 10°": "Direct range in 10° sectors",
  "Pakety po hodinách": "Packets per hour",
  "Nejstarší vlevo • tyrkysová RX po filtraci • žlutá DIGI → USB": "Oldest on the left • teal for filtered RX • gold for DIGI → USB",
  "Opakované zdroje": "Repeated sources",
  "Poslední použité digi": "Last used digipeaters",
- "Posledních 100 DIGI → USB • od startu": "Last 100 DIGI → USB transfers since boot",
+ "DIGI → USB • výběr z posledních 100 předání": "DIGI → USB • selected period from the last 100 transfers",
  "Telemetrie APRS": "APRS telemetry",
  "Odeslat vzorek": "Send sample",
  "RX • TX přes USB • APRS-IS • volná RAM (KiB) • síla Wi-Fi (absolutní hodnota dBm)": "RX • TX via USB • APRS-IS • free RAM (KiB) • Wi-Fi signal (absolute dBm)",
@@ -433,7 +434,7 @@ function showPage(k){
  if(k==='range'){
   if(el('coverage').open)loadCoverage();else el('coverage').open=true;
  }
- if(k==='map'&&latest)draw(latest);
+ if(k==='map'&&latest){draw(latest);if(el('directMap').checked)loadCoverage()}
  if(k==='config')el('settings').open=true;
  if(k==='stations')el('view-stations').querySelector('details').open=true;
  window.scrollTo(0,0);
@@ -458,7 +459,7 @@ function overview(d){
  el('air').textContent=d.paused?'TX STOP':d.tx?'TX ON':'RX';
  el('air').className=d.paused?'warning':d.tx?'on':'';
  const heard=d.stations.slice().sort((a,b)=>a.age-b.age);
- el('mapcount').textContent=L('S polohou · ','With position · ')+heard.filter(p=>mapped(p)&&(!el('directMap').checked||p.fixDirect)).length;
+ el('mapcount').textContent=el('directMap').checked&&!cov?(loadingCoverage?L('Načítám…','Loading…'):L('Data nedostupná','Data unavailable')):L('S polohou · ','With position · ')+mapStations(d).length;
  const entries=el('recent');entries.replaceChildren();
  for(const p of heard.slice(0,5)){
   const item=document.createElement('button'),name=document.createElement('strong'),time=document.createElement('small'),via=document.createElement('small');
@@ -597,36 +598,68 @@ function diagnostics(d){
  'OTA':d.trial?L('Probíhá ověření startu','Verifying startup'):L('Bez čekajícího ověření','No verification pending')};
  const grid=el('diag');grid.replaceChildren();
  for(const [k,v] of Object.entries(vals)){const box=document.createElement('div'),label=document.createElement('small');label.textContent=T(k);box.append(label,v);grid.append(box)}
- if(current==='range'&&el('coverage').open&&Date.now()>nextCoverage)loadCoverage();
+ if(((current==='range'&&el('coverage').open)||(current==='map'&&el('directMap').checked))&&Date.now()>nextCoverage)loadCoverage();
 }
-let cov,nextCoverage=0;
+let cov,nextCoverage=0,loadingCoverage=false;
+function rangeText(m){
+ return m<1000?m+' m':(m/1000).toLocaleString(L('cs-CZ','en-GB'),{maximumFractionDigits:2})+' km';
+}
+function selectedHours(){return +el('spanHours').value}
+function mapStations(d){
+ if(!el('directMap').checked)return d.stations.filter(mapped);
+ if(!cov)return [];
+ return cov.directFixes.filter(f=>Math.floor(f[1]/3600)>cov.hour-selectedHours())
+  .map(([call,at,lat,lon,t,s])=>({call,lat,lon,age:Math.max(0,d.uptime-at),sym:String.fromCharCode(t,s)}));
+}
+function refreshRange(){
+ if(cov)paintCoverage();
+ if(latest){overview(latest);draw(latest)}
+}
 async function loadCoverage(){
- nextCoverage=Date.now()+30000;
+ if(loadingCoverage)return;
+ loadingCoverage=true;
+ const start=latest?.boots;
+ nextCoverage=Date.now()+15000;
  try{
   const r=await fetch('/coverage',{headers:{'X-Key':token},signal:AbortSignal.timeout(9000)});
-  if(!r.ok)throw Error();cov=await r.json();paintCoverage();
- }catch{el('totals').textContent=L('Statistiky nedostupné.','Statistics unavailable.')}
+  if(!r.ok)throw Error();
+  const data=await r.json();
+  if(!data.bins?.length||!data.directFixes||start!==latest?.boots)throw Error();
+  cov=data;refreshRange();
+ }catch{
+  cov=null;
+  el('totals').textContent=L('Statistiky nedostupné.','Statistics unavailable.');
+  for(const id of ['far','sources','neighbors','paths','sectors'])el(id).replaceChildren();
+  for(const id of ['bars','polar'])el(id).getContext('2d').clearRect(0,0,380,360);
+  if(latest){overview(latest);draw(latest)}
+ }finally{loadingCoverage=false;if(!cov&&latest)overview(latest)}
 }
 el('coverage').ontoggle=()=>{if(current==='range'&&el('coverage').open)loadCoverage()};
-el('spanHours').onchange=()=>{if(cov)paintCoverage()};
+el('spanHours').onchange=()=>{el('mapHours').value=el('spanHours').value;refreshRange()};
+el('mapHours').onchange=()=>{el('spanHours').value=el('mapHours').value;refreshRange()};
 function paintCoverage(){
- const n=+el('spanHours').value,rows=cov.bins.slice(0,n),sum=i=>rows.reduce((s,r)=>s+r[i],0);
+ const n=selectedHours(),rows=cov.bins.slice(0,n),sum=i=>rows.reduce((s,r)=>s+r[i],0);
  const far=rows.reduce((a,b)=>a[5]>=b[5]&&a[4]?a:b);
  const rx=sum(0),direct=sum(1);
- el('totals').textContent=rows.length+L(' úseků • RX ',' intervals • RX ')+rx+L(' • přímo ',' • direct ')+direct+' ('+(rx?Math.round(100*direct/rx):0)+L(' %) • přes digi ',' %) • via digi ')+(rx-direct)+L(' • duplicity ',' • duplicates ')+sum(3)+' • DIGI → USB '+sum(2);
- el('far').textContent=far[4]?L('Nejdále ','Farthest ')+far[4]+' • '+far[5]/2+' km':L('Chybí QTH nebo přímé polohy','Missing QTH or direct positions');
- const rad=Array.from({length:36},(_,i)=>Math.max(...rows.map(r=>r[i+6]))/2);
+ el('totals').textContent=rows.length+L(' úseků • RX ',' intervals • RX ')+rx+L(' • přímo ',' • direct ')+direct+' ('+(rx?Math.round(100*direct/rx):0)+L(' %) • přes digi ',' %) • via digi ')+(rx-direct)+L(' • duplicitní kopie ',' • duplicate copies ')+sum(3)+' • DIGI → USB '+sum(2);
+ const count=sum(42);
+ const summary= !latest?.loc?L('Pro výpočet dosahu nastav a povol polohu QTH.','Enable the QTH position to calculate range.'):
+  far[4]?L('Nejdále ','Farthest ')+far[4]+' · '+rangeText(far[5])+(far[5]?' · '+far[43]+'°':''):
+  L('V tomto období není platná přímá poloha.','No valid direct position for this period.');
+ el('far').textContent=L('Přímá hlášení s polohou: ','Direct position reports: ')+count+' · '+summary;
+ const rad=Array.from({length:36},(_,i)=>Math.max(...rows.map(r=>r[i+6])));
  const max=Math.max(1,...rad),p=el('polar').getContext('2d');
  p.clearRect(0,0,380,360);p.save();p.translate(190,180);p.strokeStyle='#d7e2e4';p.fillStyle='#384e55';p.textAlign='center';p.font='15px system-ui';
  for(const r of [45,90,135]){p.beginPath();p.arc(0,0,r,0,2*Math.PI);p.stroke()}
  for(let i=0;i<36;i++){p.beginPath();p.moveTo(0,0);p.lineTo(0,-135);p.stroke();p.fillStyle='#00796c';p.beginPath();p.moveTo(0,0);p.arc(0,0,rad[i]*135/max,-Math.PI/2-.083,-Math.PI/2+.083);p.fill();p.rotate(Math.PI/18)}
- p.fillText(L('S','N'),0,-148);p.fillText(L('J','S'),0,163);p.fillText(L('V','E'),158,6);p.fillText(L('Z','W'),-158,6);p.fillText(max+' km',110,-140);p.restore();
+ p.fillText(L('S','N'),0,-148);p.fillText(L('J','S'),0,163);p.fillText(L('V','E'),158,6);p.fillText(L('Z','W'),-158,6);if(far[5])p.fillText(rangeText(max),110,-140);p.restore();
+ el('sectors').textContent=rad.map((v,i)=>v?(10*i)+'° · '+rangeText(v):'').filter(Boolean).join('     ');
  const c=el('bars').getContext('2d'),top=Math.max(1,...rows.flatMap(r=>[r[0],r[2]])),w=350/rows.length;
  c.clearRect(0,0,380,260);c.font='14px system-ui';c.fillStyle='#384e55';c.fillText('Maximum '+top,12,22);
  rows.slice().reverse().forEach((r,i)=>{for(const j of [0,1]){c.fillStyle=j?'#b76608':'#00796c';c.fillRect(14+i*w+j*w*.45,226,w*.4,-190*r[j*2]/top)}
  if(i%Math.ceil(rows.length/6)===0)c.fillText('+'+(cov.hour+1-rows.length+i)+'h',14+i*w,247)});
  for(const k of ['sources','neighbors'])el(k).textContent=cov[k].map(([call,...counts])=>[call,counts.slice(0,n).reduce((a,b)=>a+b,0)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).map(x=>x.join('   ')).join('\n')||'—';
- el('paths').textContent=cov.paths.map(([t,s,a,b])=>t+' s   '+s+'   '+a+' → '+b).join('\n')||'—';
+ el('paths').textContent=cov.paths.filter(([t])=>Math.floor(t/3600)>cov.hour-n).map(([t,s,a,b])=>t+' s   '+s+'   '+a+' → '+b).join('\n')||'—';
 }
 for(const btn of document.querySelectorAll('[data-op]'))btn.onclick=async()=>{
  const op=btn.dataset.op;
@@ -659,7 +692,12 @@ for(const btn of document.querySelectorAll('[data-mode]'))btn.onclick=()=>{
  if(rx){fields.enabled.checked=true;fields.trf.checked=fields.auto_bc.checked=false}
  fields.sym.value=rx?'R&':m==='fill'?'1#':'/#';updateSymbol();
 };
-el('directMap').onchange=()=>{overview(latest);draw(latest)};
+el('directMap').onchange=()=>{
+ const enabled=el('directMap').checked;
+ el('mapHours').hidden=!enabled;
+ if(enabled)loadCoverage();
+ overview(latest);draw(latest);
+};
 const counters={digi_tx:'DIGI → USB',digi_dup:'DIGI duplicity',txok:'USB TX',txfail:'TX chyby',total:'KISS rámce',tests:'USB testy',sent:'Odesláno',duplicates:'Duplicity',blocked:'Filtrováno',dropped:'Neodesláno'};
 function makeCounters(){el('cards').replaceChildren();for(const [id,title] of Object.entries(counters))el('cards').insertAdjacentHTML('beforeend','<article><small>'+T(title)+'</small><strong id="'+id+'"></strong></article>');
 }
@@ -701,6 +739,8 @@ for(const btn of document.querySelectorAll('[data-kind]'))btn.onclick=()=>{
  if(latest)bulletinView(latest);
 };
 function render(d){
+ if(latest&&latest.boots!==d.boots){cov=null;nextCoverage=0}
+ if(cov&&Math.floor(d.uptime/3600)!==cov.hour)nextCoverage=0;
  bulletinView(d);
  el('teleinfo').textContent=L('Ve frontě nebo předáno od startu • RF ','Queued or forwarded since boot • RF ')+d.tele_rf+' / IS '+d.tele_is;
  el('sample').textContent=d.sample||((d.trf||d.tis)?L('Čekám na první vzorek','Waiting for the first sample'):L('Vypnuto','Disabled'));
@@ -741,7 +781,7 @@ const cities=[['Praha',14.42,50.08],['Brno',16.61,49.20],['Ostrava',18.26,49.82]
 let latest,targets=[],nextPlot=0;
 function draw(d){
  latest=d;targets=[];
- const pts=d.stations.filter(p=>mapped(p)&&(!el("directMap").checked||p.fixDirect));if(d.loc)pts.unshift({call:d.call||'QTH',lat:d.lat,lon:d.lon,own:true,sym:d.sym});
+ const pts=mapStations(d);if(d.loc)pts.unshift({call:d.call||'QTH',lat:d.lat,lon:d.lon,own:true,sym:d.sym});
  const zoom=el('zoom').checked&&pts.length;
  const bounds=zoom?pts.map(p=>[p.lon,p.lat]):border;
  const xs=bounds.map(p=>p[0]),ys=bounds.map(p=>p[1]);
@@ -765,7 +805,7 @@ function draw(d){
  const [u,v]=xy(p.lon,p.lat),color=p.own?'#b76608':'#00796c';
  const visible=u>=0&&u<=920&&v>=0&&v<=530;
  const l=document.createElement('a');l.href='https://www.openstreetmap.org/?mlat='+p.lat+'&mlon='+p.lon+'#map=13/'+p.lat+'/'+p.lon;
- l.textContent=p.call+(visible?'':' ↗');l.style.color=color;l.target='_blank';l.rel='noreferrer';el('points').append(l);
+ l.textContent=p.call+(visible?'':' ↗');if(!p.own&&el('directMap').checked)l.title=ago(p.age);l.style.color=color;l.target='_blank';l.rel='noreferrer';el('points').append(l);
  if(visible){dot(u,v,19,color);dot(u,v,17,'#edf4fb');paint(c,p.sym,u-14,v-14,28);
  const left=u+c.measureText(p.call).width+25>920?u-c.measureText(p.call).width-22:u+22;
  label(p.call,left,Math.max(22,v+6),color);targets.push({u,v,l})}

@@ -125,8 +125,6 @@ static bool from_rf(Frame *f,const uint8_t *p,size_t n){
     if(direct)v->direct=now()+1;
     v->last=now();v->last_direct=direct;v->packets++;
     bool fix=report_fix(gt+1,info,&v->lat,&v->lon,v->sym,&v->motion);
-    Route route;
-    if(route_read(&route,p,n))cover_rx(&route,fix,v->lat,v->lon);
     if(fix){v->fix_direct=direct;v->mapped=true;v->fix=v->last;}
     if(!bulletin_store(&board,src,info,"RF",now())&&target(info,dest))remember("RF",src,info);
     xSemaphoreGive(lock);

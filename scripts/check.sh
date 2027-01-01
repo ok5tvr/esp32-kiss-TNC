@@ -8,4 +8,4 @@ for t in test gate_test tx_test digi_test telemetry_test bulletin_test; do
     "$tmp/$t"
 done
 gcc -std=c11 -O2 -Wall -Werror -Wno-unused-function remote_test.c -lm -o "$tmp/remote"
-"$tmp/remote" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert len(d["paths"])==100 and len(d["bins"])==24 and d["neighbors"][0][24]==1; print("PASS: priority, cancellation, limits, routes, coverage JSON and rotation")'
+"$tmp/remote" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert len(d["paths"])==100 and len(d["bins"])==24 and d["neighbors"][0][24]==1 and len(d["directFixes"])==2 and d["bins"][0][6]==19 and d["bins"][23][43]==180; print("PASS: priority, cancellation, limits, routes, coverage JSON and rotation")'

@@ -67,10 +67,11 @@ void radio_frame(const uint8_t *p,size_t n,bool test){
     if(test){tests++;record("TEST","PASS - Fusion USB RX");return;}
     last_rx=now()+1;
     digi_receive(p,n);
+    observe_rf(p,n);
     Frame f={.at=now()};
     if(!convert(&f,p,n,cfg.call[0]?cfg.call:"LOCAL")){blocked++;return;}
     for(int j=0;j<48;j++)
-        if(seen[j].hash==f.hash&&f.at-seen[j].at<30){duplicates++;xSemaphoreTake(lock,portMAX_DELAY);bucket()->dup++;xSemaphoreGive(lock);return;}
+        if(seen[j].hash==f.hash&&f.at-seen[j].at<30){duplicates++;return;}
     seen[cursor].hash=f.hash;seen[cursor].at=f.at;cursor=(cursor+1)%48;
     if(!from_rf(&f,p,n))return;
     accepted_rf++;
@@ -89,7 +90,7 @@ static bool write_all(int fd,const char *s){
 }
 static void session(int fd){
     char buf[256],line[520];
-    snprintf(buf,sizeof buf,"user %s pass %s vers OK5TVR 0.13\r\n",cfg.call,cfg.pass);
+    snprintf(buf,sizeof buf,"user %s pass %s vers OK5TVR 0.14\r\n",cfg.call,cfg.pass);
     status="Přihlášení";
     if(!write_all(fd,buf))return;
     unsigned start=now(),last=start,ping=start,k=0;

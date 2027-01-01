@@ -1,7 +1,7 @@
 // Fixed RAM footprint. Each bucket covers one hour from boot.
 typedef struct {
     unsigned hour,rx,direct,tx,dup;
-    uint16_t sector[36],distance;
+    unsigned sector[36],distance,positions,azimuth;
     char far[10];
 } Bucket;
 static Bucket hours[24];
@@ -9,8 +9,7 @@ static Route routes[100];
 static unsigned routed;
 typedef struct {char name[10];unsigned last;uint16_t hits[24];} Peer;
 static Peer sources[64],neighbors[24];
-static Bucket *bucket(void){
-    unsigned h=now()/3600;
+static Bucket *bucket_at(unsigned h){
     Bucket *b=hours+h%24;
     if(b->hour!=h){
         *b=(Bucket){.hour=h};
@@ -19,6 +18,7 @@ static Bucket *bucket(void){
     }
     return b;
 }
+static Bucket *bucket(void){return bucket_at(now()/3600);}
 static void count_peer(Peer *pool,int count,const char *s,unsigned h){
     Peer *v=pool;
     for(int i=0;i<count;i++){
@@ -29,22 +29,86 @@ static void count_peer(Peer *pool,int count,const char *s,unsigned h){
     v->last=now()+1;
     if(v->hits[h%24]<65535)v->hits[h%24]++;
 }
-static void cover_rx(const Route *r,bool fix,double lat,double lon){
-    Bucket *b=bucket();b->rx++;
-    if(r->used){
-        char name[10];call_text(name,r->path+7*(r->used-1));
-        count_peer(neighbors,24,name,b->hour);return;
+#include "motion.h"
+typedef struct {char call[10],sym[3];unsigned at;double lat,lon;} DirectFix;
+static DirectFix fixes[64];
+static void direct_fix(const char *src,const char *sym,double lat,double lon,unsigned t){
+    DirectFix *v=fixes;
+    for(unsigned i=0;i<64;i++){
+        if(!strcmp(fixes[i].call,src)){v=fixes+i;break;}
+        if(!fixes[i].call[0]||(v->call[0]&&fixes[i].at<v->at))v=fixes+i;
     }
-    b->direct++;
-    if(!fix||!cfg.loc)return;
+    strcpy(v->call,src);strcpy(v->sym,sym);
+    v->lat=lat;v->lon=lon;v->at=t;
+}
+static void measure(Bucket *b,const char *src,double lat,double lon){
+    if(!cfg.loc)return;
     const double rad=0.017453292519943295;
     double a=cfg.lat*rad,z=lat*rad,x=(lon-cfg.lon)*rad;
-    double d=6371*acos(fmin(1,fmax(-1,sin(a)*sin(z)+cos(a)*cos(z)*cos(x))));
-    unsigned m=(unsigned)lround(d*2);
+    double u=sin((z-a)/2),v=sin(x/2);
+    double h=u*u+cos(a)*cos(z)*v*v;
+    unsigned m=(unsigned)lround(12742000*asin(sqrt(fmin(1,h))));
     double angle=atan2(sin(x)*cos(z),cos(a)*sin(z)-sin(a)*cos(z)*cos(x))/rad;
     unsigned index=(unsigned)(angle+365)/10%36;
     if(m>b->sector[index])b->sector[index]=m;
-    if(m>b->distance||!b->far[0]){b->distance=m;strcpy(b->far,r->src);}
+    if(m>b->distance||!b->far[0]){
+        b->distance=m;strcpy(b->far,src);b->azimuth=(unsigned)lround(angle+360)%360;
+    }
+}
+// Independent of APRS-IS policy. No changes to IGate forwarding or DIGI decisions.
+static void observe_rf(const uint8_t *p,size_t n){
+    Route r;
+    size_t pos=route_read(&r,p,n);
+    if(!pos||n-pos-2>256||!strcmp(r.src,cfg.call)||p[pos+2]=='}')return;
+    for(unsigned i=0;i<r.count;i++){
+        const uint8_t *a=r.path+7*i;
+        if(ax_equal(a,"TCPIP")||ax_equal(a,"TCPXX"))return;
+    }
+    char info[257],dst[10],sym[3];
+    size_t len=n-pos-2;
+    if(memchr(p+pos+2,0,len))return;
+    memcpy(info,p+pos+2,len);info[len]=0;
+    call_text(dst,p+1);
+    double lat=0,lon=0;
+    Motion motion;
+    bool fix=!r.used&&report_fix(dst,info,&lat,&lon,sym,&motion)
+             &&isfinite(lat)&&isfinite(lon)&&(lat!=0||lon!=0);
+    unsigned key=digi_key(p,pos,n);
+    typedef struct {unsigned key,ts;bool valid,direct;} Observation;
+    static Observation seen_rf[96];
+    static unsigned cursor_rf;
+    xSemaphoreTake(lock,portMAX_DELAY);
+    unsigned t=now();
+    Bucket *b=bucket_at(t/3600);
+    if(r.used){
+        char name[10];call_text(name,r.path+7*(r.used-1));
+        count_peer(neighbors,24,name,b->hour);
+    }
+    Observation *seen=NULL;
+    for(unsigned i=0;i<96;i++){
+        Observation *v=seen_rf+i;
+        if(v->valid&&v->key==key&&t-v->ts<30){seen=v;break;}
+    }
+    if(seen){
+        b->dup++;
+        if(r.used||seen->direct){xSemaphoreGive(lock);return;}
+        // Direct copy arrived second. Keep exactly one RX, in the hour of direct reception.
+        Bucket *prior=hours+(seen->ts/3600)%24;
+        if(prior->hour==seen->ts/3600&&prior->rx>prior->direct)prior->rx--;
+        seen->direct=true;
+    }else{
+        seen_rf[cursor_rf++%96]=(Observation){key,t,true,!r.used};
+    }
+    b->rx++;
+    if(!r.used){
+        b->direct++;
+        if(fix){
+            b->positions++;
+            direct_fix(r.src,sym,lat,lon,t);
+            measure(b,r.src,lat,lon);
+        }
+    }
+    xSemaphoreGive(lock);
 }
 static void cover_tx(Route r){
     xSemaphoreTake(lock,portMAX_DELAY);
@@ -70,7 +134,7 @@ static void path_text(const Route *r,bool after,char *out){
 // Stream small chunks, never hold the RX mutex across HTTP writes.
 static esp_err_t coverage_json(httpd_req_t *req){
     httpd_resp_set_type(req,"application/json");
-    char line[384];
+    char line[448];
 #define EMIT(...) do{int len=snprintf(line,sizeof line,__VA_ARGS__);if(len<0||len>=sizeof line||httpd_resp_send_chunk(req,line,len)!=ESP_OK)return ESP_FAIL;}while(0)
     xSemaphoreTake(lock,portMAX_DELAY);
     unsigned h=bucket()->hour,head_tx=routed;
@@ -84,7 +148,7 @@ static esp_err_t coverage_json(httpd_req_t *req){
         EMIT("%s[%u,%u,%u,%u,\"%s\",%u",i?",":"",b.rx,b.direct,b.tx,b.dup,b.far,(unsigned)b.distance);
         int n=0;
         for(int j=0;j<36;j++)n+=sprintf(line+n,",%u",(unsigned)b.sector[j]);
-        line[n++]=']';
+        n+=sprintf(line+n,",%u,%u]",b.positions,b.azimuth);
         if(httpd_resp_send_chunk(req,line,n)!=ESP_OK)return ESP_FAIL;
     }
     for(int k=0;k<2;k++){
@@ -111,6 +175,16 @@ static esp_err_t coverage_json(httpd_req_t *req){
         xSemaphoreGive(lock);
         char a[112],b[112];path_text(&r,false,a);path_text(&r,true,b);
         EMIT("%s[%u,\"%s\",\"%s\",\"%s\"]",i?",":"",r.at,r.src,a,b);
+    }
+    EMIT("],\"directFixes\":[");
+    unsigned printed_fixes=0;
+    for(unsigned i=0;i<64;i++){
+        xSemaphoreTake(lock,portMAX_DELAY);
+        DirectFix f=fixes[i];
+        xSemaphoreGive(lock);
+        if(!f.call[0]||f.at/3600>h||h-f.at/3600>=24)continue;
+        // Symbol bytes may be quotes or backslashes.
+        EMIT("%s[\"%s\",%u,%.6f,%.6f,%d,%d]",printed_fixes++?",":"",f.call,f.at,f.lat,f.lon,f.sym[0],f.sym[1]);
     }
     EMIT("]}");
 #undef EMIT
