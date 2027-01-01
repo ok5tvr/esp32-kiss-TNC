@@ -21,3 +21,13 @@ These screenshots from OK5TVR-10 show an earlier interface. Version 0.15 added a
 ## Přihlášení / Sign-in
 
 ![Přihlášení klíčem ze sériového monitoru / Sign-in with the key from the serial monitor](login.webp)
+
+## Sestava OK5TVR-10 / Station hardware
+
+![Quansheng UV-K1 v režimu USB KISS TNC a deska ESP32-S3 / Quansheng UV-K1 running USB KISS TNC alongside the ESP32-S3](station.webp)
+
+[Schéma zapojení / Wiring diagram](../usb-c.svg)
+
+## Mobilní rozhraní / Mobile interface
+
+<img src="mobile.webp" width="360" alt="Mapa APRS v prohlížeči Chrome na Androidu / APRS map in Chrome on Android">
