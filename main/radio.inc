@@ -79,6 +79,7 @@ static bool beacon(void){
 void purge_tx(void){
     xSemaphoreTake(lock,portMAX_DELAY);sched_tx.count=0;xSemaphoreGive(lock);
 }
+esp_err_t send_link16(cdc_acm_dev_hdl_t,uint8_t*,unsigned,unsigned);
 void pump_tx(cdc_acm_dev_hdl_t dev){
     static unsigned period,errors;
     if(updating||paused)return;
@@ -91,13 +92,13 @@ void pump_tx(cdc_acm_dev_hdl_t dev){
     bool ok=dequeue(&sched_tx,milliseconds(),cfg.gap,cfg.limit,&j);
     xSemaphoreGive(lock);
     if(!ok||paused||updating)return;
-    esp_err_t e=cdc_acm_host_data_tx_blocking(dev,j.tx.data,j.tx.len,1500);
+    esp_err_t e=send_link16(dev,j.tx.data,j.tx.len,sizeof j.tx.data);
     if(e==ESP_OK){
         errors=0;
         if(j.priority==Q_DIGI){digi_tx++;last_digi=now()+1;cover_tx(j.route);}
-        txok++;record("USB TX",j.tx.label);
+        txok++;record("TNC TX",j.tx.label);
     }else{
-        txfail++;usb_fail++;record("USB ERROR",esp_err_to_name(e));
+        txfail++;usb_fail++;record("TNC ERROR",esp_err_to_name(e));
         if(++errors>=3){errors=0;reopen=true;}
     }
 }

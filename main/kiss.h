@@ -48,7 +48,7 @@ static void feed(Kiss *k,uint8_t b){
             if(!(k->data[0]&15))k->data_frames++;
             packet(k->data,k->n);
 #ifdef ESP_PLATFORM
-            radio_frame(k->data,k->n,fusion_test(k->data,k->n));
+            route16(k->data,k->n);
 #endif
             if(fusion_test(k->data,k->n)){
                 k->tests++;

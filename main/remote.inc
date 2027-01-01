@@ -44,6 +44,7 @@ bool probe_due(void){
     checked=t;return true;
 }
 static void guard(void *arg){
+    bool recover=cfg.tnc.reconnect&&(cfg.tnc.mode!=MINI_BLE||cfg.tnc.peer[0]);
     unsigned offline=0,stable=0,errors=usb_fail;
     for(;;){
         vTaskDelay(pdMS_TO_TICKS(1000));
@@ -62,11 +63,11 @@ static void guard(void *arg){
                 if(recovery_budget&&nvs_set_u8(nv,"reboots",0)==ESP_OK&&nvs_commit(nv)==ESP_OK)recovery_budget=0;
             }
         }else{
-            stable=0;offline++;
-            if(offline==45||offline==150||offline%900==0)reset_port=true;
+            stable=0;if(recover)offline++;
+            if(recover&&(offline==45||offline==150||offline%900==0))reset_port=true;
             if(offline==240&&recovery_budget<2)radio_reset();
         }
-        if(usb_fail>errors+5){errors=usb_fail;reset_port=true;}
+        if(recover&&usb_fail>errors+5){errors=usb_fail;reset_port=true;}
         if((stuck||offline>=360)&&recovery_budget<2){
             if(nvs_set_u8(nv,"reboots",recovery_budget+1)==ESP_OK&&nvs_commit(nv)==ESP_OK)esp_restart();
         }

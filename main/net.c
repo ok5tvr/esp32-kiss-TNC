@@ -1,5 +1,6 @@
 #include "igate_page.h"
 #include "gate.h"
+#include "link.h"
 #include <stdatomic.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -34,8 +35,11 @@ typedef struct {
     char backup[81];
     _Alignas(8) char ntp[81];
     bool ramOnly;
+    _Alignas(8) Link tnc;
 } Config;
-static Config cfg={.ntp="pool.ntp.org",.gap=1200,.limit=20,.host="rotate.aprs2.net",.minutes=30,.tmin=30,.sym="/#",.port=14580};
+static Config cfg={.tnc={.baud=115200,.reconnect=true},.ntp="pool.ntp.org",.gap=1200,.limit=20,.host="rotate.aprs2.net",.minutes=30,.tmin=30,.sym="/#",.port=14580};
+const Link *link_config16(void){return &cfg.tnc;}
+void link_stats16(cJSON*);
 static nvs_handle_t nv;
 static char key[17],history[12][440];
 static unsigned head;
@@ -92,7 +96,7 @@ static bool write_all(int fd,const char *s){
 }
 static void session(int fd){
     char buf[256],line[520];
-    snprintf(buf,sizeof buf,"user %s pass %s vers OK5TVR 0.15\r\n",cfg.call,cfg.pass);
+    snprintf(buf,sizeof buf,"user %s pass %s vers OK5TVR 0.16\r\n",cfg.call,cfg.pass);
     status="Přihlášení";
     if(!write_all(fd,buf))return;
     unsigned start=now(),last=start,ping=start,k=0;
@@ -203,6 +207,15 @@ static bool read_config(cJSON *j,Config *c){
     if(c->tx&&(!c->call[0]||!strncmp(c->call,"NOCALL",6)))return false;
     if(!field(j,"ntp",c->ntp,sizeof c->ntp,false)||!c->ntp[0]||
        strspn(c->ntp,"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-")!=strlen(c->ntp))return false;
+    double mode16=cJSON_GetNumberValue(cJSON_GetObjectItem(j,"tncMode"));
+    double baud16=cJSON_GetNumberValue(cJSON_GetObjectItem(j,"baud"));
+    double port16=cJSON_GetNumberValue(cJSON_GetObjectItem(j,"kport"));
+    if(!(mode16>=0&&mode16<=3&&port16>=0&&port16<=15&&baud16>=9600&&baud16<=115200)
+       ||mode16!=floor(mode16)||port16!=floor(port16)||baud16!=floor(baud16)
+       ||!field(j,"peer",c->tnc.peer,sizeof c->tnc.peer,false))return false;
+    c->tnc.mode=mode16;c->tnc.baud=baud16;c->tnc.kport=port16;
+    c->tnc.reconnect=cJSON_IsTrue(cJSON_GetObjectItem(j,"reconnect"));
+    if(!valid_link(&c->tnc)||(c->tnc.mode==MINI_BLE&&!c->tnc.peer[0]&&c->tx))return false;
     FLAG(ramOnly);
     FLAG(voltage);FLAG(trf);FLAG(tis);
     double interval=cJSON_GetNumberValue(cJSON_GetObjectItem(j,"tmin"));
@@ -223,7 +236,7 @@ static esp_err_t api(httpd_req_t *r){
     if(!strcmp(r->uri,"/history"))return metrics_json(r);
     if(!strcmp(r->uri,"/ota"))return ota(r);
     if(r->method==HTTP_POST){
-        char b[1536];int k=0;
+        char b[2048];int k=0;
         if(!r->content_len||r->content_len>=sizeof b)return httpd_resp_send_err(r,HTTPD_400_BAD_REQUEST,"Config");
         while(k<r->content_len){
             int n=httpd_req_recv(r,b+k,r->content_len-k);
@@ -262,7 +275,7 @@ static esp_err_t api(httpd_req_t *r){
         }
         bool ok=read_config(j,&next);cJSON_Delete(j);
         if(!ok)return httpd_resp_send_err(r,HTTPD_400_BAD_REQUEST,"Config");
-        if(nvs_set_blob(nv,"cfg15",&next,sizeof next)!=ESP_OK||nvs_commit(nv)!=ESP_OK)
+        if(nvs_set_blob(nv,"cfg16",&next,sizeof next)!=ESP_OK||nvs_commit(nv)!=ESP_OK)
             return httpd_resp_send_500(r);
         httpd_resp_sendstr(r,"OK");vTaskDelay(pdMS_TO_TICKS(700));esp_restart();
     }
@@ -279,6 +292,12 @@ static esp_err_t api(httpd_req_t *r){
     cJSON_AddBoolToObject(j,"enabled",cfg.enabled);
     cJSON_AddNumberToObject(j,"usb",usb_state);
     cJSON_AddNumberToObject(j,"uptime",now());
+    cJSON_AddNumberToObject(j,"tncMode",cfg.tnc.mode);
+    cJSON_AddNumberToObject(j,"baud",cfg.tnc.baud);
+    cJSON_AddNumberToObject(j,"kport",cfg.tnc.kport);
+    cJSON_AddStringToObject(j,"peer",cfg.tnc.peer);
+    cJSON_AddBoolToObject(j,"reconnect",cfg.tnc.reconnect);
+    link_stats16(j);
     diagnostics(j);archive_status(j);
     unsigned unique24=0;
     xSemaphoreTake(lock,portMAX_DELAY);
@@ -349,7 +368,8 @@ void network_start(void){
     remote_init();
     size_t n=sizeof cfg;
     Config saved={0};
-    if(nvs_get_blob(nv,"cfg15",&saved,&n)==ESP_OK&&n==sizeof saved)cfg=saved;
+    if(nvs_get_blob(nv,"cfg16",&saved,&n)==ESP_OK&&n==sizeof saved&&valid_link(&saved.tnc))cfg=saved;
+    else if((n=sizeof saved,nvs_get_blob(nv,"cfg15",&saved,&n)==ESP_OK)&&n==offsetof(Config,tnc))memcpy(&cfg,&saved,n);
     else if((n=sizeof saved,nvs_get_blob(nv,"cfg11",&saved,&n)==ESP_OK)&&n==offsetof(Config,ntp))memcpy(&cfg,&saved,n);
     else if((n=sizeof saved,nvs_get_blob(nv,"cfg7",&saved,&n)==ESP_OK)&&n==offsetof(Config,gap))memcpy(&cfg,&saved,n);
     else if((n=sizeof saved,nvs_get_blob(nv,"cfg6",&saved,&n)==ESP_OK)&&n==offsetof(Config,wide))memcpy(&cfg,&saved,n);
