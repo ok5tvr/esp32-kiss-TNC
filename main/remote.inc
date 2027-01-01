@@ -44,7 +44,7 @@ bool probe_due(void){
     checked=t;return true;
 }
 static void guard(void *arg){
-    bool recover=cfg.tnc.reconnect&&(cfg.tnc.mode!=MINI_BLE||cfg.tnc.peer[0]);
+    bool recover=cfg.tnc.reconnect;
     unsigned offline=0,stable=0,errors=usb_fail;
     for(;;){
         vTaskDelay(pdMS_TO_TICKS(1000));

@@ -1,4 +1,4 @@
-# OK5TVR • ESP32-S3 KISS TNC 0.16
+# OK5TVR • ESP32-S3 KISS TNC 0.16.1
 
 APRS digipeater a iGate na ESP32-S3 pro Quansheng UV-K1 s Fusion a Baofeng UV-5R Mini s OpenUV. Komunikuje s KISS TNC. Webové rozhraní v češtině a angličtině ukazuje polohy stanic, přímý dosah a stav DIGI.
 
@@ -8,7 +8,9 @@ An ESP32-S3 APRS digipeater and iGate for Quansheng UV-K1 (Fusion) and Baofeng U
 
 [Galerie webového rozhraní / Web interface gallery](docs/screenshots/README.md)
 
-## 0.16 • Radiostanice a TNC / Radio and TNC
+## 0.16.1 • Radiostanice a TNC / Radio and TNC
+
+Pro spojení s rádiem se používá výhradně kabel. Při přechodu ze zrušeného profilu 2 se nastaví kabelový Baofeng s vypnutým TX. Wi-Fi pro web a APRS-IS zůstává aktivní podle konfigurace.
 
 V **Nastavení → Radiostanice a TNC** vyber jeden profil. Po uložení se ESP restartuje.
 Výchozím profilem i při přechodu z verze 0.15 je Quansheng. Před OTA zálohuj konfiguraci a po OTA obnov stránku (Ctrl+F5).
@@ -18,7 +20,6 @@ Při změně profilu web vypne TX včetně automatického beaconu, RF telemetrie
 | --- | --- | --- |
 | Quansheng UV-K1 | USB CDC 36B7:FFFF IF0, DTR ON, RTS OFF | Fusion KISS TNC |
 | Baofeng UV-5R Mini · kabel | K1 USB-UART, 115200 Bd, 8N1, port 0 | [OK1CDJ SOFT TNC](https://github.com/ok1cdj/UV-5R-Mini-TNC) |
-| Baofeng UV-5R Mini · BLE | BLE GATT, UV5RKISS | [runestone74 APRS KISS](https://github.com/runestone74/openuv-aprs-kiss) |
 | Generic KISS | USB-UART, 9600 / 19200 / 38400 / 57600 / 115200 Bd, 8N1 | KISS port 0–15 |
 
 ### UV-5R Mini • programovací kabel K1
@@ -30,23 +31,16 @@ Při změně profilu web vypne TX včetně automatického beaconu, RF telemetrie
 5. ESP si vyžádá diagnostiku příkazem KISS D a ukončí ji příkazem d. Bez odpovědi nepovolí předávání TX. Zkoušku opakuje po delším klidu. Generic KISS tuto kontrolu nemá.
 6. **Test příjmu** čeká na další datový rámec. Pak ověř značku, polohu, frekvenci a povolení TX. **Test TX** po potvrzení skutečně odešle uložený beacon. Přenos do TNC nezaručuje odvysílání, ověř jej druhým přijímačem.
 
-### UV-5R Mini • Bluetooth LE
-
-Spusť APRS KISS od runestone74, nastav stabilní adresu, odpoj ostatní klienty. Ulož BLE profil s prázdnou MAC a vypnutým TX.
-Po restartu se v nastavení zobrazí nalezené adresy UV5RKISS. Vyber svoji a ulož. ESP připojuje jen zadanou adresu a kontroluje službu a charakteristiky.
-Ukládané rámce před END po dotazu AGE se zahodí ještě před zpracováním APRS. Aplikace bez tohoto rozšíření není s tímto profilem kompatibilní.
-BLE spojení nemá ověřené párování. Filtr adres nechrání rádio před jinými klienty. Pro vzdálené QTH preferuj kabel.
 Při vypnuté automatické obnově lze spojení obnovit přes Servis → Restart TNC. Sleduj počty relací, chyb, vynechaných rámců a volnou paměť.
 
 **Stav testů.** Nové profily jsou experimentální. Před bezobslužným provozem ověř příjem, TX, odpojení kabelu, návrat aplikace po výpadku napájení a současný provoz s Wi-Fi. ESP samo nespustí aplikaci v rádiu.
-Při lokálním sestavení použij čistou konfiguraci SDK s aktivním NimBLE. Starý vygenerovaný sdkconfig.dratek, sdkconfig.otg nebo sdkconfig.devkit před sestavením zálohuj mimo projekt a nech znovu vytvořit.
+Pro lokální sestavení použij čistou konfiguraci SDK. Starý vygenerovaný sdkconfig.dratek, sdkconfig.otg nebo sdkconfig.devkit před sestavením zálohuj mimo projekt a nech znovu vytvořit.
 
 ### English quick start
 
-Select one link in **Settings → Radio and TNC** and save. Existing installations default to Fusion. New links are experimental.
+Radio links are wired only. Retired profile 2 migrates to the wired Mini with TX disabled. Select one link in **Settings → Radio and TNC** and save. Existing installations default to Fusion. New links are experimental.
 For a wired Mini, start OK1CDJ SOFT TNC with D/d diagnostics, choose VFO on the local simplex APRS frequency, leave audio streaming off and connect the K1 programming lead to the ESP USB host. Power the radio separately. ESP checks the app before enabling the TX path.
-For BLE use runestone74 APRS KISS with a stable address. Save once with TX disabled and an empty MAC, then select the discovered peer and save again. The receiver waits for END after requesting AGE to exclude cached traffic. BLE is unpaired. Prefer a cable for unattended use.
-Test reception first. The TX test sends a real position beacon after confirmation. Verify it on another receiver and test recovery after a power cycle. Use a fresh SDK configuration with NimBLE enabled when upgrading local builds.
+Test reception first. The TX test sends a real position beacon after confirmation. Verify it on another receiver and test recovery after a power cycle. Use a fresh SDK configuration when upgrading local builds.
 
 ## Quansheng UV-K1 • Zapojení USB-C / USB-C wiring
 

@@ -96,7 +96,7 @@ static bool write_all(int fd,const char *s){
 }
 static void session(int fd){
     char buf[256],line[520];
-    snprintf(buf,sizeof buf,"user %s pass %s vers OK5TVR 0.16\r\n",cfg.call,cfg.pass);
+    snprintf(buf,sizeof buf,"user %s pass %s vers OK5TVR 0.16.1\r\n",cfg.call,cfg.pass);
     status="Přihlášení";
     if(!write_all(fd,buf))return;
     unsigned start=now(),last=start,ping=start,k=0;
@@ -211,11 +211,10 @@ static bool read_config(cJSON *j,Config *c){
     double baud16=cJSON_GetNumberValue(cJSON_GetObjectItem(j,"baud"));
     double port16=cJSON_GetNumberValue(cJSON_GetObjectItem(j,"kport"));
     if(!(mode16>=0&&mode16<=3&&port16>=0&&port16<=15&&baud16>=9600&&baud16<=115200)
-       ||mode16!=floor(mode16)||port16!=floor(port16)||baud16!=floor(baud16)
-       ||!field(j,"peer",c->tnc.peer,sizeof c->tnc.peer,false))return false;
+       ||mode16!=floor(mode16)||port16!=floor(port16)||baud16!=floor(baud16))return false;
     c->tnc.mode=mode16;c->tnc.baud=baud16;c->tnc.kport=port16;
     c->tnc.reconnect=cJSON_IsTrue(cJSON_GetObjectItem(j,"reconnect"));
-    if(!valid_link(&c->tnc)||(c->tnc.mode==MINI_BLE&&!c->tnc.peer[0]&&c->tx))return false;
+    if(!valid_link(&c->tnc))return false;
     FLAG(ramOnly);
     FLAG(voltage);FLAG(trf);FLAG(tis);
     double interval=cJSON_GetNumberValue(cJSON_GetObjectItem(j,"tmin"));
@@ -295,7 +294,6 @@ static esp_err_t api(httpd_req_t *r){
     cJSON_AddNumberToObject(j,"tncMode",cfg.tnc.mode);
     cJSON_AddNumberToObject(j,"baud",cfg.tnc.baud);
     cJSON_AddNumberToObject(j,"kport",cfg.tnc.kport);
-    cJSON_AddStringToObject(j,"peer",cfg.tnc.peer);
     cJSON_AddBoolToObject(j,"reconnect",cfg.tnc.reconnect);
     link_stats16(j);
     diagnostics(j);archive_status(j);
@@ -368,7 +366,15 @@ void network_start(void){
     remote_init();
     size_t n=sizeof cfg;
     Config saved={0};
-    if(nvs_get_blob(nv,"cfg16",&saved,&n)==ESP_OK&&n==sizeof saved&&valid_link(&saved.tnc))cfg=saved;
+    if(nvs_get_blob(nv,"cfg16",&saved,&n)==ESP_OK&&n==sizeof saved){
+        cfg=saved;
+        memset(cfg.tnc.reserved,0,sizeof cfg.tnc.reserved);
+        if(!valid_link(&cfg.tnc)){
+            // Retired profile 2: preserve QTH and networking, require explicit TX opt-in.
+            cfg.tnc=(Link){.mode=MINI_CABLE,.baud=115200,.reconnect=true};
+            cfg.tx=cfg.w1=cfg.w2=cfg.wide=cfg.direct=cfg.down=cfg.auto_bc=cfg.trf=false;
+        }
+    }
     else if((n=sizeof saved,nvs_get_blob(nv,"cfg15",&saved,&n)==ESP_OK)&&n==offsetof(Config,tnc))memcpy(&cfg,&saved,n);
     else if((n=sizeof saved,nvs_get_blob(nv,"cfg11",&saved,&n)==ESP_OK)&&n==offsetof(Config,ntp))memcpy(&cfg,&saved,n);
     else if((n=sizeof saved,nvs_get_blob(nv,"cfg7",&saved,&n)==ESP_OK)&&n==offsetof(Config,gap))memcpy(&cfg,&saved,n);

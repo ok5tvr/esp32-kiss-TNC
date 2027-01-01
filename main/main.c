@@ -9,7 +9,6 @@ void network_start(void);
 #include "link.h"
 extern const Link *link_config16(void);
 static Link link16;
-static bool waiting16;
 static atomic_bool diag16;
 static atomic_uint filtered16,bad16,found_usb16;
 static atomic_int profile16;
@@ -79,28 +78,26 @@ static void output(gpio_num_t pin,int value){
 void pump_tx(cdc_acm_dev_hdl_t);
 void purge_tx(void);
 #include "serial.inc"
-#include "ble.inc"
+#include "cJSON.h"
 static void route16(uint8_t *p,size_t n){
     if(link16.mode==MINI_CABLE){
         if(soft_reply(p,n)){diag16=true;return;}
         if(usb_state!=1){filtered16++;return;}
     }
-    if(!live_packet(p,n,link16.kport,&waiting16)){filtered16++;return;}
+    if(!live_packet(p,n,link16.kport)){filtered16++;return;}
     radio_frame(p,n,link16.mode==FUSION&&fusion_test(p,n));
 }
 esp_err_t send_link16(cdc_acm_dev_hdl_t dev,uint8_t *buf,unsigned len,unsigned cap){
     if(!set_port(buf,&len,cap,link16.kport))return ESP_ERR_INVALID_ARG;
-    return link16.mode==MINI_BLE?send_ble16(buf,len):cdc_acm_host_data_tx_blocking(dev,buf,len,1500);
+    return cdc_acm_host_data_tx_blocking(dev,buf,len,1500);
 }
 void link_stats16(cJSON *j){
-    scan_list16(j);
     unsigned id=found_usb16;
     char pair[12];
     snprintf(pair,sizeof pair,"%04X:%04X",id>>16,id&65535);
     cJSON_AddStringToObject(j,"vidpid",id?pair:"-");
     int profile=profile16;
-    const char *phases[]={"Idle","Scan","Connect","GATT","Cache","Live","Retry"};
-    cJSON_AddStringToObject(j,"adapter",link_config16()->mode==MINI_BLE?phases[phase16]:profile?adapters[profile-1].name:"-");
+    cJSON_AddStringToObject(j,"adapter",profile?adapters[profile-1].name:"-");
     cJSON_AddNumberToObject(j,"filtered",filtered16);
     cJSON_AddNumberToObject(j,"parseErrors",bad16);
 }
@@ -118,8 +115,7 @@ static esp_err_t verify16(cdc_acm_dev_hdl_t dev){
 void app_main(void){
     network_start();
     link16=*link_config16();
-    if(link16.mode==MINI_BLE){ble_loop16();return;}
-    puts("OK5TVR S3 KISS v0.16");
+    puts("OK5TVR S3 KISS v0.16.1");
 #ifdef OK5TVR_OTG_BOARD
     puts("Espressif USB-OTG: USB_DEV supply");
     output(GPIO_NUM_17,0);output(GPIO_NUM_13,0);
