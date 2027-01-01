@@ -939,7 +939,13 @@ function options16(){
  L('Spusť APRS KISS od runestone74. Ulož s prázdnou MAC a vypnutým TX. Po restartu zde vyber nalezenou adresu a znovu ulož. BLE bez párování.','Start APRS KISS by runestone74. Save with a blank MAC and TX off. After reboot choose a discovered address here and save again. Unpaired BLE.'),
  'CH340 / CH341 · CP210x · PL2303HX'][m];
 }
-fields.tncMode.onchange=()=>{fields.tx.checked=false;options16()};
+function disarm16(){
+ el('tx16').disabled=true;
+ for(const key of ['tx','trf','auto_bc','direct','w1','w2','wide','down'])fields[key].checked=false;
+}
+fields.tncMode.onchange=()=>{disarm16();options16()};
+fields.peer.oninput=disarm16;
+fields.tx.onchange=()=>{if(!fields.tx.checked)disarm16()};
 el('rx16').onclick=()=>{probe16=latest.total;el('report16').textContent=L('Čekám na nový rámec aktivního TNC…','Waiting for a new frame from the active TNC…')};
 el('tx16').onclick=async()=>{
  if(!confirm(L('Vyslat uloženou polohu přes aktivní TNC na RF?','Transmit the saved position on RF via the active TNC?')))return;
@@ -950,12 +956,13 @@ function render16(d){
  if(el('peers16').dataset.list!==peerList.join()){
   el('peers16').dataset.list=peerList.join();el('peers16').replaceChildren();el('nearby16').replaceChildren();
   for(const a of peerList){
-   const b=document.createElement('button');b.type='button';b.textContent=a;b.onclick=()=>{fields.peer.value=a;fields.tx.checked=false};
+   const b=document.createElement('button');b.type='button';b.textContent=a;b.onclick=()=>{fields.peer.value=a;disarm16()};
    el('peers16').append(b);el('nearby16').append(new Option(a,a));
   }
  }
  if(probe16!==null&&d.total>probe16){el('report16').textContent=L('Přijat nový rámec KISS.','New KISS frame received.');probe16=null}
- el('tx16').disabled=!d.tx||!d.loc||d.paused||d.usb!==1;
+ el('tx16').disabled=!d.tx||!d.loc||d.paused||d.usb!==1||+fields.tncMode.value!==d.tncMode||
+  (d.tncMode===2&&fields.peer.value.toUpperCase()!==d.peer)||!fields.tx.checked;
  el('diag16').textContent=[d.adapter,d.tncMode===2?d.peer:d.vidpid,'RX '+d.total,'TX '+d.txok,L('Relace ','Sessions ')+d.usbRuns,L('Chyby ','Errors ')+d.usbFail,'KISS ERR '+d.parseErrors,L('Vynecháno ','Filtered ')+d.filtered].join(' · ');
 }
 function render(d){

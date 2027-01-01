@@ -12,7 +12,7 @@ An ESP32-S3 APRS digipeater and iGate for Quansheng UV-K1 (Fusion) and Baofeng U
 
 V **Nastavení → Radiostanice a TNC** vyber jeden profil. Po uložení se ESP restartuje.
 Výchozím profilem i při přechodu z verze 0.15 je Quansheng. Před OTA zálohuj konfiguraci a po OTA obnov stránku (Ctrl+F5).
-Při změně profilu web vypne volbu TX. Začni příjmem a zkontroluj nastavení před opětovným povolením TX.
+Při změně profilu web vypne TX včetně automatického beaconu, RF telemetrie a opakování. Začni příjmem a zkontroluj nastavení před opětovným povolením TX.
 
 | Profil / Profile | Připojení / Link | Aplikace v rádiu / Radio app |
 | --- | --- | --- |
