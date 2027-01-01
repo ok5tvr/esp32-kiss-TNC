@@ -8,6 +8,21 @@ An ESP32-S3 APRS digipeater and iGate for the Quansheng UV-K1 running Fusion in 
 
 [Galerie webového rozhraní / Web interface gallery](docs/screenshots/README.md)
 
+## Zapojení USB-C / USB-C wiring
+
+![Zapojení ESP32-S3, splitteru i-tec, stanice Quansheng a zdroje 5 V](docs/usb-c.svg)
+
+Pro zapojení vyzkoušené na OK5TVR-10 s deskou **Drátek ESP32-S3 N16R8** a profilem `dratek` použij [i-tec USB-C Cable Splitter Audio/Data + Power Delivery 100W](https://i-tec.pro/produkt/c31dualsplittercblpd/) (`C31DUALSPLITTERCBLPD`). Přídavnou zásuvku USB-A nepotřebuješ.
+
+1. **ESP32-S3** – společnou zástrčku rozbočovače zasuň do nativního portu **USB / OTG**. USB-UART nech při tomto zapojení volný.
+2. **PD / napájení** – do větve se symbolem napájení připoj stabilizovaný zdroj **5 V**. Údaj 100 W označuje maximální výkon rozbočovače. Nepřipojuj současně další zdroj 5 V do desky.
+3. **Audio/Data / stanice** – na Quanshengu UV-K1 spusť ve Fusion režim **KISS TNC**. Větev se symbolem sluchátek propoj s USB-C stanice datovým kabelem USB-C ↔ USB-C.
+4. **Kontrola** – ve webovém rozhraní ověř stav **USB · DTR aktivní**. Ve Fusion 7.0.0 stiskni v KISS TNC tlačítko **2** pro test příjmu přes USB bez vysílání na RF.
+
+Pokud ESP běží, ale rádio se nepřipojí, ověř označení obou větví a datový kabel. Samotné nabíjení stanice nepotvrzuje přenos dat.
+
+**English.** For the OK5TVR-10 setup, plug the splitter into the Drátek board’s native USB-C OTG port. Connect a regulated **5 V** supply to **PD** and the UV-K1 to **Audio/Data** with a USB-C data cable. Leave USB-UART disconnected and avoid a second power source. Start Fusion KISS TNC and check for active DTR in the web interface.
+
 ## 0.15 • Pokrytí a čas / Coverage and time
 
 V Pokrytí je výchozí klouzavé okno 24 h. Lze zvolit 1, 6, 12 nebo 24 h a souhrn od startu.
@@ -167,13 +182,13 @@ Vypni ve stanici automatický beacon a DIGI, pokud chceš čistě poslechový te
 
 | Profil | Deska | Flash | USB Host |
 | --- | --- | --- | --- |
-| **dratek** (výchozí) | [Drátek 180247 ESP32-S3 N16R8](https://dratek.cz/arduino-platforma/180247-esp32-s3-n16r8-vyvojovy-modul-s-wifi-a-ble-5.0-nespajeny-s-pinovou-listou-v-baleni.html) | 16 MB | Vlastní zásuvka USB-A |
+| **dratek** (výchozí) | [Drátek 180247 ESP32-S3 N16R8](https://dratek.cz/arduino-platforma/180247-esp32-s3-n16r8-vyvojovy-modul-s-wifi-a-ble-5.0-nespajeny-s-pinovou-listou-v-baleni.html) | 16 MB | [USB-C s i-tec](#zapojení-usb-c--usb-c-wiring) nebo vlastní zásuvka USB-A |
 | devkit | ESP32-S3 DevKitC-1 | 8 MB | Vlastní zásuvka USB-A |
 | otg | Espressif ESP32-S3-USB-OTG | 8 MB | Vestavěná zásuvka s řízením napájení |
 
 Profil dratek využívá interní RAM a nevyžaduje aktivaci 8 MB PSRAM. Tabulka oddílů používá pouze část flash. Profil otg mění úrovně na GPIO 12, 13, 17 a 18 a pro desku Drátek není určen.
 
-### Zapojení zásuvky USB-A pro Drátek
+### Alternativní zapojení zásuvky USB-A pro Drátek
 
 | Kontakt zásuvky | Připojení |
 | --- | --- |
@@ -206,7 +221,8 @@ Vyber profil podle desky v PlatformIO / Project Tasks. Použij Build, Upload a M
 Programuj a čti log přes samostatný USB-UART na 115200 Bd. Po otevření monitoru stiskni RESET.
 První sestavení vyžaduje internet pro stažení ESP-IDF.
 
-* devkit a dratek pro ESP32-S3 DevKitC-1. USB-A zásuvka pin 1 chráněných 5 V,
+* **dratek s i-tec** – postupuj podle [schématu USB-C](docs/usb-c.svg) v úvodu. Po programování odpoj kabel USB-UART před připojením zdroje k PD.
+* **devkit a dratek s externí zásuvkou USB-A** – USB-A zásuvka pin 1 chráněných 5 V,
   pin 2 D− GPIO19, pin 3 D+ GPIO20, pin 4 společná GND. Použij krátké vodiče.
   Nepropojuj dva zdroje 5 V. Nativní USB desky nech při použití externí zásuvky volné.
 * otg pouze pro originální Espressif ESP32-S3-USB-OTG. Přepínač baterie OFF,
@@ -214,9 +230,9 @@ První sestavení vyžaduje internet pro stažení ESP-IDF.
   Profil zapne přepínač dat a napájení portu. Limit výstupu 500 mA.
   https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-usb-otg/user_guide.html
 
-Použij nabitou stanici a datový kabel USB-A na USB-C. Při opakovaných restartech odpoj rádio
+Použij nabitou stanici. Pro USB-A použij datový kabel USB-A na USB-C, pro i-tec USB-C na USB-C. Při opakovaných restartech odpoj rádio
 a prověř odběr při nabíjení a napětí VBUS. Nepřemosťuj proudovou ochranu.
-Spusť KISS TNC, nalaď 144,800 MHz a připoj rádio až po hlášce Waiting for Quansheng.
+Spusť KISS TNC, nalaď 144,800 MHz a připoj rádio po spuštění USB Host. Následující hlášky platí při použití sériového monitoru.
 Po hlášení DTR ON, RTS OFF: ESP_OK stiskni na rádiu 2. Fusion v7.0.0 pošle test do USB bez RF.
 Úspěch poznáš podle PASS: Fusion key 2 USB RX. Zdrojová značka může být NOCALL.
 Odpoj datový kabel a připoj ho znovu. Po otevření další session a aktivaci DTR zopakuj test.

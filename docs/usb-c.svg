@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="396" viewBox="0 0 1040 396" role="img" aria-labelledby="title desc">
+<title id="title">ESP32-S3 a Quansheng UV-K1 přes USB-C</title>
+<desc id="desc">Společný konektor i-tec patří do nativního USB desky. Audio/Data vede do rádia a PD ke zdroji 5 V.</desc>
+<rect width="1040" height="396" rx="20" fill="#f3f7f8"/>
+<g font-family="DejaVu Sans, Arial, sans-serif" fill="#183340">
+<text x="34" y="46" font-size="24" font-weight="bold">OK5TVR  /  USB-C KISS TNC</text>
+<g fill="white" stroke="#bfd3d5" stroke-width="2">
+<rect x="30" y="134" width="248" height="154" rx="14"/>
+<rect x="365" y="134" width="282" height="154" rx="14"/>
+<rect x="777" y="69" width="234" height="118" rx="14"/>
+<rect x="777" y="239" width="234" height="118" rx="14"/>
+</g>
+<g fill="none" stroke-width="6" stroke-linejoin="round">
+<path stroke="#375666" d="M278 211H365"/>
+<path stroke="#00776a" d="M647 175H682Q697 175 697 160V143Q697 128 712 128H777"/>
+<path stroke="#b75b09" d="M647 246H682Q697 246 697 261V283Q697 298 712 298H777"/>
+</g>
+<path fill="#b75b09" d="M650 246l19 -11v22z"/>
+<rect x="262" y="199" width="42" height="24" rx="5" fill="#375666"/>
+<g text-anchor="middle" font-weight="bold" font-size="21">
+<text x="154" y="177">ESP32-S3 N16R8</text>
+<text x="154" y="219" fill="#00776a">USB / OTG</text>
+<text x="506" y="175">i-tec Splitter</text>
+<text x="894" y="113">Quansheng UV-K1</text>
+<text x="894" y="284">Zdroj 5 V DC</text>
+</g>
+<g text-anchor="middle" font-size="16">
+<text x="154" y="260">Drátek · USB Host</text>
+<text x="321" y="189">USB-C</text>
+<text x="506" y="213">C31DUALSPLITTERCBLPD</text>
+<text x="506" y="254">Power Delivery 100 W</text>
+<text x="894" y="150">USB-C · Fusion KISS</text>
+<text x="894" y="322">USB-C</text>
+<text x="696" y="106" fill="#00685e" font-weight="bold">Audio / Data</text>
+<text x="697" y="331" fill="#984804" font-weight="bold">PD · 5 V</text>
+</g>
+<text x="32" y="353" font-size="17">Na desce použij nativní USB-C. Port USB-UART nech volný.</text>
+</g></svg>
