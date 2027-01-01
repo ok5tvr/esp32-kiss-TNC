@@ -53,3 +53,31 @@ jobs:
       - run: |
           grep -q '^CONFIG_PARTITION_TABLE_CUSTOM=y' sdkconfig.${{ matrix.profile }}
           if [ "${{ matrix.profile }}" = dratek ]; then grep -q '^CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y' sdkconfig.dratek; fi
+  fusion-rssi:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: armel/uv-k1-k5v3-firmware-custom
+          ref: f6f34cbc3e10dd688f8348cc7f4300a859064621
+          path: fusion
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi binutils-arm-none-eabi
+          python3 extras/fusion_rssi.py fusion
+          mkdir radio
+          cp fusion/LICENSE radio/
+          if test -f fusion/NOTICE; then cp fusion/NOTICE radio/; fi
+          cp extras/Fusion.md radio/
+          (cd fusion/App/apps/kisstnc && sed -i 's/^APP_NAME="KISS TNC"/APP_NAME="KISS RSSI"/' build.sh && bash build.sh)
+          cp fusion/App/apps/kisstnc/KISSRSSI.app radio/
+          (cd radio && sha256sum KISSRSSI.app > KISSRSSI.sha256)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OK5TVR-Fusion-v7-RSSI
+          path: radio/
+          if-no-files-found: error

@@ -1,4 +1,4 @@
-# OK5TVR • ESP32-S3 KISS TNC 0.16.1
+# OK5TVR • ESP32-S3 KISS TNC 0.17
 
 APRS digipeater a iGate na ESP32-S3 pro Quansheng UV-K1 s Fusion a Baofeng UV-5R Mini s OpenUV. Komunikuje s KISS TNC. Webové rozhraní v češtině a angličtině ukazuje polohy stanic, přímý dosah a stav DIGI.
 
@@ -7,6 +7,22 @@ An ESP32-S3 APRS digipeater and iGate for Quansheng UV-K1 (Fusion) and Baofeng U
 [![Mapa slyšených stanic APRS a poslední příjem na OK5TVR-10 / APRS station map and recent packets](docs/screenshots/map.webp)](docs/screenshots/map.webp)
 
 [Galerie webového rozhraní / Web interface gallery](docs/screenshots/README.md)
+
+## 0.17 • Přehled a provoz vzdáleného DIGI / Remote station dashboard
+
+- Přehled zobrazuje stav spojení, čas, teplotu čipu, paměť, 24hodinový souhrn, mapu, graf a posledních deset přijatých APRS paketů po filtraci (zkrácené řádky).
+- Stanice uvádějí RSSI posledního zobrazeného paketu. U přeposlaného paketu patří poslednímu vysílači. Pomlčka znamená chybějící údaj. Wi-Fi RSSI je samostatná hodnota.
+- Standardní Fusion v7.0.0 ani běžný datový rámec KISS nepředává RSSI. Pro experimentální měření na Quanshengu použij [KISS RSSI pro Fusion](extras/Fusion.md). USB příjem i vysílání fungují i bez této úpravy. Kabelový Baofeng zůstává bez RSSI.
+- Mapa nabízí střed na QTH, vzdálenosti 10/25/50/100/150 km, přímé spojnice, odlišení přeposlaných poloh a maxima v sektorech 10°. Trasy a četnost používají přímé pozice z archivu pro vybraný interval. Mezery nad hodinu a různé běhy ESP se nespojují. Barva buňky udává počet poloh v aktuálním přiblížení, nikoli sílu signálu. Online podklad je volitelný. Při zapnutí prohlížeč kontaktuje tile.openstreetmap.org a odhalí oblast mapy. Při chybě se zobrazuje offline obrys.
+- Servis sleduje předání do TNC a shodu během 30 s podle otisku zdroje, cíle a obsahu, s vlastní značkou a dalším použitým DIGI v trase. Započítá nejvýše jednu odezvu na předání. Jde o nepřímý ukazatel, nikoli potvrzení doručení. Čas TX je odhad pro všechny úspěšně předané rámce včetně 300 ms náběhu, bez korekce na bit stuffing.
+- Dostupnost počítá sekundové vzorky ve 24/168 hodinových úsecích včetně probíhajícího. Události (50), souhrny dostupnosti a účinnost jsou od startu v RAM. Výpadky napájení bez běžícího ESP se nezapočítají. Důvody osmi posledních startů zůstávají v NVS. Volitelná kontrola internetu do restartu zkouší TCP 1.1.1.1:443 každé dvě minuty. Blokovaný cíl neprokazuje výpadek celé sítě.
+- Po dvou automatických restartech bez stabilizace se TX pozastaví. Po kontrole stanice použij Servis → Obnovit TX. Běžné Fusion ověří DTR, upravená aplikace přidává odpověď na dotaz po delším klidu. Kontrola USB nedokazuje příjem RF. Externí reset dál vyžaduje vlastní obvod a QTH_RESET_GPIO.
+
+**English.** Dashboard shows the last 24 hours, status, packet chart, map and recent RF packets.
+The optional [Fusion v7 app](extras/Fusion.md) adds last-hop RSSI and an application heartbeat. Missing readings are shown as a dash.
+Map overlays use direct fixes for tracks, density and sector maxima. Online OSM tiles disclose the viewport and are opt-in.
+Service tracks up to 50 events and hourly availability samples for the current boot only. Internet checks are optional TCP attempts to 1.1.1.1:443 every 120 seconds.
+A matching used path within 30 seconds suggests another relay, not end-to-end delivery. Two unsuccessful recovery restarts pause TX until operator review.
 
 ## 0.16.1 • Radiostanice a TNC / Radio and TNC
 

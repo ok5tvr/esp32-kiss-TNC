@@ -9,7 +9,7 @@ static Board board;
 
 static atomic_uint txok,txfail;
 static atomic_bool updating;
-typedef struct {char call[10];unsigned direct,net;double lat,lon;bool mapped,last_direct,fix_direct;char sym[3];unsigned packets,last,fix;Motion motion;} Station;
+typedef struct {char call[10];int dbm;unsigned direct,net;double lat,lon;bool mapped,last_direct,fix_direct;char sym[3];unsigned packets,last,fix;Motion motion;} Station;
 static Station stations[32];
 static unsigned index_next;
 static char messages[16][128];
@@ -37,6 +37,8 @@ static bool submit(Job *j,const char *label){
     if(!ok)txfail++;
     return ok;
 }
+#include "qth17.h"
+#include "ops17.inc"
 static void digi_receive(const uint8_t *p,size_t n){
     static DigiCache cache;
     if(!cfg.tx||paused||!(cfg.w1||cfg.w2||cfg.wide||cfg.direct))return;
@@ -44,6 +46,7 @@ static void digi_receive(const uint8_t *p,size_t n){
     size_t pos=route_read(&j.route,p,n);
     if(!pos){record("SKIP","AX.25 / UI");return;}
     unsigned key=digi_key(p,pos,n),ts=now();
+    check17(&j.route,key,ts);
     if(digi_seen(&cache,key,ts)){
         xSemaphoreTake(lock,portMAX_DELAY);
         bool cancelled=cancel_job(&sched_tx,key,j.route.used);
@@ -94,7 +97,7 @@ void pump_tx(cdc_acm_dev_hdl_t dev){
     if(!ok||paused||updating)return;
     esp_err_t e=send_link16(dev,j.tx.data,j.tx.len,sizeof j.tx.data);
     if(e==ESP_OK){
-        errors=0;
+        errors=0;sent17(&j);
         if(j.priority==Q_DIGI){digi_tx++;last_digi=now()+1;cover_tx(j.route);}
         txok++;record("TNC TX",j.tx.label);
     }else{
@@ -113,7 +116,7 @@ static void remember(const char *channel,const char *sender,const char *info){
     snprintf(m,128,"%s %s %.90s",channel,sender,info);
     for(;*m;m++)if(*m<32||*m>126)*m='.';
 }
-static bool from_rf(Frame *f,const uint8_t *p,size_t n){
+static bool from_rf(Frame *f,const uint8_t *p,size_t n,int dbm){
     char src[10]={0},dest[10];
     const char *gt=strchr(f->line,'>');
     memcpy(src,f->line,gt-f->line);
@@ -125,7 +128,7 @@ static bool from_rf(Frame *f,const uint8_t *p,size_t n){
     xSemaphoreTake(lock,portMAX_DELAY);
     Station *v=station(src,true);
     if(direct)v->direct=now()+1;
-    v->last=now();v->last_direct=direct;v->packets++;
+    v->dbm=dbm;v->last=now();v->last_direct=direct;v->packets++;
     bool fix=report_fix(gt+1,info,&v->lat,&v->lon,v->sym,&v->motion);
     if(fix){v->fix_direct=direct;v->mapped=true;v->fix=v->last;}
     if(!bulletin_store(&board,src,info,"RF",now())&&target(info,dest))remember("RF",src,info);

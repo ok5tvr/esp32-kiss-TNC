@@ -7,13 +7,15 @@ void host_alive(void),radio_alive(void),usb_ready(void),usb_error(void);
 bool usb_retry(void),port_cycle(void),probe_due(void);
 void network_start(void);
 #include "link.h"
+#include "qth17.h"
+void probe_result17(bool ok);
 extern const Link *link_config16(void);
 static Link link16;
-static atomic_bool diag16;
+static atomic_bool diag16,pong17,extended17;
 static atomic_uint filtered16,bad16,found_usb16;
 static atomic_int profile16;
 static void route16(uint8_t *,size_t);
-void radio_frame(const uint8_t*,size_t,bool);
+void radio_frame(const uint8_t*,size_t,bool,int);
 #include "kiss.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -84,14 +86,20 @@ static void route16(uint8_t *p,size_t n){
         if(soft_reply(p,n)){diag16=true;return;}
         if(usb_state!=1){filtered16++;return;}
     }
+    if(link16.mode==FUSION&&n==3&&p[0]==6&&p[1]=='R'&&p[2]=='!'){
+        pong17=true;extended17=true;return;
+    }
+    int dbm=link16.mode==FUSION?unpack17(&p,&n):0;
+    if(dbm)extended17=true;
     if(!live_packet(p,n,link16.kport)){filtered16++;return;}
-    radio_frame(p,n,link16.mode==FUSION&&fusion_test(p,n));
+    radio_frame(p,n,link16.mode==FUSION&&fusion_test(p,n),dbm);
 }
 esp_err_t send_link16(cdc_acm_dev_hdl_t dev,uint8_t *buf,unsigned len,unsigned cap){
     if(!set_port(buf,&len,cap,link16.kport))return ESP_ERR_INVALID_ARG;
     return cdc_acm_host_data_tx_blocking(dev,buf,len,1500);
 }
 void link_stats16(cJSON *j){
+    cJSON_AddBoolToObject(j,"extended",extended17);
     unsigned id=found_usb16;
     char pair[12];
     snprintf(pair,sizeof pair,"%04X:%04X",id>>16,id&65535);
@@ -112,10 +120,21 @@ static esp_err_t verify16(cdc_acm_dev_hdl_t dev){
     e=cdc_acm_host_data_tx_blocking(dev,request,4,700);
     return diag16?e:ESP_ERR_TIMEOUT;
 }
+static esp_err_t ping17(cdc_acm_dev_hdl_t dev){
+    uint8_t req[]={192,6,'R','?',192};
+    pong17=false;
+    for(int tries=0;tries<2;tries++){
+        esp_err_t err=cdc_acm_host_data_tx_blocking(dev,req,sizeof req,700);
+        if(err!=ESP_OK)return err;
+        for(int i=0;i<30&&!pong17;i++)vTaskDelay(pdMS_TO_TICKS(100));
+        if(pong17)return ESP_OK;
+    }
+    return ESP_ERR_TIMEOUT;
+}
 void app_main(void){
     network_start();
     link16=*link_config16();
-    puts("OK5TVR S3 KISS v0.16.1");
+    puts("OK5TVR S3 KISS v0.17");
 #ifdef OK5TVR_OTG_BOARD
     puts("Espressif USB-OTG: USB_DEV supply");
     output(GPIO_NUM_17,0);output(GPIO_NUM_13,0);
@@ -167,6 +186,10 @@ void app_main(void){
         else
         printf("DTR ON, RTS OFF: %s\n",esp_err_to_name(err));
         if(err==ESP_OK){
+            if(!idx){
+                uint8_t detect[]={192,6,'R','?',192};
+                cdc_acm_host_data_tx_blocking(dev,detect,sizeof detect,700);
+            }
             usb_state=1;usb_ready();
             if(!idx)puts("Press 2 in KISS TNC for USB RX test");
             while(!xSemaphoreTake(gone,pdMS_TO_TICKS(100))&&!usb_retry()){
@@ -174,6 +197,8 @@ void app_main(void){
                 if(probe_due()){
                     if(!idx)err=cdc_acm_host_set_control_line_state(dev,true,false);
                     else if(link16.mode==MINI_CABLE)err=verify16(dev);
+                    if(!idx&&extended17&&err==ESP_OK)err=ping17(dev);
+                    if(!idx||link16.mode==MINI_CABLE)probe_result17(err==ESP_OK);
                     if(err!=ESP_OK){usb_error();break;}
                 }
                 pump_tx(dev);
@@ -189,6 +214,6 @@ void app_main(void){
         xSemaphoreTake(gone,0);
         printf("Session end bytes=%u frames=%u errors=%u tests=%u\n",
                received,parser.frames,parser.errors,parser.tests);
-        parser=(Kiss){0};received=0;
+        extended17=false;parser=(Kiss){0};received=0;
     }
 }

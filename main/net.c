@@ -43,6 +43,8 @@ void link_stats16(cJSON*);
 static nvs_handle_t nv;
 static char key[17],history[12][440];
 static unsigned head;
+static char packets17[10][144];
+static unsigned count17;
 static SemaphoreHandle_t lock;
 static QueueHandle_t queue;
 atomic_int usb_state;
@@ -60,13 +62,14 @@ static void record(const char *label,const char *s){
         s++;
     }
     r[j]=0;
+    if(!strcmp(label,"RX"))snprintf(packets17[count17++%10],144,"%.143s",r);
     xSemaphoreGive(lock);
 }
 #include "radio.inc"
 #include "remote.inc"
 #include "metrics.inc"
 #include "telemetry.inc"
-void radio_frame(const uint8_t *p,size_t n,bool test){
+void radio_frame(const uint8_t *p,size_t n,bool test,int dbm){
     static struct {unsigned hash,at;} seen[48];
     static unsigned cursor;
     total++;
@@ -79,7 +82,7 @@ void radio_frame(const uint8_t *p,size_t n,bool test){
     for(int j=0;j<48;j++)
         if(seen[j].hash==f.hash&&f.at-seen[j].at<30){duplicates++;return;}
     seen[cursor].hash=f.hash;seen[cursor].at=f.at;cursor=(cursor+1)%48;
-    if(!from_rf(&f,p,n))return;
+    if(!from_rf(&f,p,n,dbm))return;
     accepted_rf++;
     track_source(f.line);
     record("RX",f.line);
@@ -96,7 +99,7 @@ static bool write_all(int fd,const char *s){
 }
 static void session(int fd){
     char buf[256],line[520];
-    snprintf(buf,sizeof buf,"user %s pass %s vers OK5TVR 0.16.1\r\n",cfg.call,cfg.pass);
+    snprintf(buf,sizeof buf,"user %s pass %s vers OK5TVR 0.17\r\n",cfg.call,cfg.pass);
     status="Přihlášení";
     if(!write_all(fd,buf))return;
     unsigned start=now(),last=start,ping=start,k=0;
@@ -148,7 +151,7 @@ static void worker(void *arg){
             if(fd>=0){
                 struct timeval tv={.tv_sec=6};
                 setsockopt(fd,SOL_SOCKET,SO_SNDTIMEO,&tv,sizeof tv);
-                if(!connect(fd,res->ai_addr,res->ai_addrlen))session(fd);
+                if(!connect(fd,res->ai_addr,res->ai_addrlen)){tcp17=true;session(fd);tcp17=false;}
                 online=false;close(fd);
                 dropped+=uxQueueMessagesWaiting(queue);xQueueReset(queue);
             }
@@ -296,7 +299,7 @@ static esp_err_t api(httpd_req_t *r){
     cJSON_AddNumberToObject(j,"kport",cfg.tnc.kport);
     cJSON_AddBoolToObject(j,"reconnect",cfg.tnc.reconnect);
     link_stats16(j);
-    diagnostics(j);archive_status(j);
+    ops_json17(j);diagnostics(j);archive_status(j);
     unsigned unique24=0;
     xSemaphoreTake(lock,portMAX_DELAY);
     unsigned stamp=now()+1;
@@ -321,6 +324,8 @@ static esp_err_t api(httpd_req_t *r){
     cJSON *a=cJSON_AddArrayToObject(j,"log");
     xSemaphoreTake(lock,portMAX_DELAY);
     cJSON_AddStringToObject(j,"sample",sample);
+    cJSON *rx17=cJSON_AddArrayToObject(j,"lastPackets");
+    for(unsigned i=0;i<10&&i<count17;i++)cJSON_AddItemToArray(rx17,cJSON_CreateString(packets17[(count17-1-i)%10]));
     for(int k=0;k<32;k++){
         Station *v=&stations[k];if(!v->packets)continue;
         cJSON *obj=cJSON_CreateObject();cJSON_AddItemToArray(list,obj);
@@ -328,6 +333,7 @@ static esp_err_t api(httpd_req_t *r){
         cJSON_AddNumberToObject(obj,"age",now()-v->last);
         cJSON_AddNumberToObject(obj,"packets",v->packets);
         cJSON_AddBoolToObject(obj,"direct",v->last_direct);
+        if(v->dbm)cJSON_AddNumberToObject(obj,"rfDbm",v->dbm);
         if(!v->mapped)continue;
         cJSON_AddStringToObject(obj,"sym",v->sym);
         cJSON_AddNumberToObject(obj,"fixage",now()-v->fix);

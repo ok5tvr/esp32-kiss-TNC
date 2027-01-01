@@ -15,6 +15,7 @@ static void remote_init(void){
     uint8_t count=0;
     uint8_t stop=0;nvs_get_u8(nv,"pause",&stop);paused=stop;
     nvs_get_u8(nv,"reboots",&count);recovery_budget=count;
+    if(count>=2){safe17=true;paused=true;}
     nvs_commit(nv);
     esp_ota_img_states_t state;
     trial=esp_ota_get_state_partition(esp_ota_get_running_partition(),&state)==ESP_OK&&state==ESP_OTA_IMG_PENDING_VERIFY;
@@ -53,6 +54,7 @@ static void guard(void *arg){
         bool stuck=(int)(t-beat_radio)>35||(int)(t-beat_host)>35||(int)(t-beat_tele)>45;
         // A DNS or upstream outage must never reboot the RF path.
         watch_alarm=stuck||(cfg.enabled&&ip&&(int)(t-beat_net)>210);
+        sample17(t,(usb_state==1)|((!!ip)<<1)|(tcp17<<2)|(online<<3)|(watch_alarm<<4)|(paused<<5));
         if(trial&&t>=30&&!stuck&&beat_host&&beat_radio&&beat_tele){
             if(esp_ota_mark_app_valid_cancel_rollback()==ESP_OK)trial=false;
         }
@@ -60,7 +62,7 @@ static void guard(void *arg){
             offline=0;
             if(++stable>=900){
                 errors=usb_fail;
-                if(recovery_budget&&nvs_set_u8(nv,"reboots",0)==ESP_OK&&nvs_commit(nv)==ESP_OK)recovery_budget=0;
+                if(!safe17&&recovery_budget&&nvs_set_u8(nv,"reboots",0)==ESP_OK&&nvs_commit(nv)==ESP_OK)recovery_budget=0;
             }
         }else{
             stable=0;if(recover)offline++;
@@ -80,7 +82,21 @@ static esp_err_t control(httpd_req_t *r,const char *op){
         bool stop=!strcmp(op,"stop");
         if(stop){paused=true;purge_tx();}
         if(nvs_set_u8(nv,"pause",stop)!=ESP_OK||nvs_commit(nv)!=ESP_OK)return httpd_resp_send_500(r);
+        if(!stop&&safe17){
+            if(nvs_set_u8(nv,"reboots",0)!=ESP_OK||nvs_commit(nv)!=ESP_OK)return httpd_resp_send_500(r);
+            recovery_budget=0;safe17=false;
+        }
         paused=stop;
+    }
+    else if(!strcmp(op,"wan")){
+        if(monitor17)monitor17=false;
+        else{
+            if(atomic_exchange(&checking17,true))return httpd_resp_send_err(r,HTTPD_400_BAD_REQUEST,"Busy");
+            monitor17=true;
+            if(xTaskCreate(check_wan17,"wan",4096,NULL,1,NULL)!=pdPASS){
+                checking17=false;monitor17=false;return httpd_resp_send_500(r);
+            }
+        }
     }
     else if(!strcmp(op,"flush"))purge_tx();
     else if(!strcmp(op,"usb"))reset_port=true;
