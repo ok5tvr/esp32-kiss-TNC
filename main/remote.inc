@@ -49,9 +49,9 @@ static void guard(void *arg){
         vTaskDelay(pdMS_TO_TICKS(1000));
         if(updating)continue;
         unsigned t=now();
-        bool stuck=(int)(t-beat_radio)>35||(int)(t-beat_host)>35||(int)(t-beat_tele)>45||
-            (cfg.enabled&&ip&&(int)(t-beat_net)>210);
-        watch_alarm=stuck;
+        bool stuck=(int)(t-beat_radio)>35||(int)(t-beat_host)>35||(int)(t-beat_tele)>45;
+        // A DNS or upstream outage must never reboot the RF path.
+        watch_alarm=stuck||(cfg.enabled&&ip&&(int)(t-beat_net)>210);
         if(trial&&t>=30&&!stuck&&beat_host&&beat_radio&&beat_tele){
             if(esp_ota_mark_app_valid_cancel_rollback()==ESP_OK)trial=false;
         }

@@ -32,8 +32,10 @@ typedef struct {
     bool direct;
     _Alignas(8) int gap,limit;
     char backup[81];
+    _Alignas(8) char ntp[81];
+    bool ramOnly;
 } Config;
-static Config cfg={.gap=1200,.limit=20,.host="rotate.aprs2.net",.minutes=30,.tmin=30,.sym="/#",.port=14580};
+static Config cfg={.ntp="pool.ntp.org",.gap=1200,.limit=20,.host="rotate.aprs2.net",.minutes=30,.tmin=30,.sym="/#",.port=14580};
 static nvs_handle_t nv;
 static char key[17],history[12][440];
 static unsigned head;
@@ -90,7 +92,7 @@ static bool write_all(int fd,const char *s){
 }
 static void session(int fd){
     char buf[256],line[520];
-    snprintf(buf,sizeof buf,"user %s pass %s vers OK5TVR 0.14\r\n",cfg.call,cfg.pass);
+    snprintf(buf,sizeof buf,"user %s pass %s vers OK5TVR 0.15\r\n",cfg.call,cfg.pass);
     status="Přihlášení";
     if(!write_all(fd,buf))return;
     unsigned start=now(),last=start,ping=start,k=0;
@@ -182,7 +184,7 @@ static bool read_config(cJSON *j,Config *c){
        !field(j,"host",c->host,sizeof c->host,false)||
        !field(j,"call",c->call,sizeof c->call,false)||
        !field(j,"pass",c->pass,sizeof c->pass,true))return false;
-    if(!c->ssid[0]||strlen(c->pwd)<8||!c->host[0]||
+    if((c->ssid[0]?strlen(c->pwd)<8:c->enabled)||!c->host[0]||
        strspn(c->host,"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-")!=strlen(c->host))return false;
     if(c->call[0]&&!address(c->call))return false;
     if(!field(j,"sym",c->sym,sizeof c->sym,false)||!aprs_symbol(c->sym)||
@@ -199,6 +201,9 @@ static bool read_config(cJSON *j,Config *c){
     c->gap=(int)gap;c->limit=(int)limit;
     if(!field(j,"backup",c->backup,sizeof c->backup,false)||strspn(c->backup,"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-")!=strlen(c->backup))return false;
     if(c->tx&&(!c->call[0]||!strncmp(c->call,"NOCALL",6)))return false;
+    if(!field(j,"ntp",c->ntp,sizeof c->ntp,false)||!c->ntp[0]||
+       strspn(c->ntp,"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-")!=strlen(c->ntp))return false;
+    FLAG(ramOnly);
     FLAG(voltage);FLAG(trf);FLAG(tis);
     double interval=cJSON_GetNumberValue(cJSON_GetObjectItem(j,"tmin"));
     if(!(interval>=5&&interval<=180)||(c->trf&&!c->tx)||(c->tis&&!c->enabled))return false;
@@ -213,6 +218,7 @@ static esp_err_t api(httpd_req_t *r){
     if(httpd_req_get_hdr_value_str(r,"X-Key",token,sizeof token)!=ESP_OK||strcmp(token,key))
         return httpd_resp_send_err(r,HTTPD_403_FORBIDDEN,"Key");
     httpd_resp_set_hdr(r,"Cache-Control","no-store");
+    if(!strcmp(r->uri,"/stats"))return archive_http(r);
     if(!strcmp(r->uri,"/coverage"))return coverage_json(r);
     if(!strcmp(r->uri,"/history"))return metrics_json(r);
     if(!strcmp(r->uri,"/ota"))return ota(r);
@@ -227,6 +233,14 @@ static esp_err_t api(httpd_req_t *r){
         b[k]=0;Config next=cfg;
         cJSON *j=cJSON_Parse(b);
         if(!strcmp(r->uri,"/control")){
+            const char *op=cJSON_GetStringValue(cJSON_GetObjectItem(j,"op"));
+            if(op&&!strcmp(op,"clock")){
+                double utc=cJSON_GetNumberValue(cJSON_GetObjectItem(j,"utc"));
+                cJSON_Delete(j);
+                if(ntp_at||!(utc>=1704067200&&utc<4102444800))return httpd_resp_send_err(r,HTTPD_400_BAD_REQUEST,"Clock");
+                origin15=(unsigned)utc-now();
+                return httpd_resp_sendstr(r,"OK");
+            }
             esp_err_t res=control(r,cJSON_GetStringValue(cJSON_GetObjectItem(j,"op")));
             cJSON_Delete(j);return res;
         }
@@ -248,7 +262,7 @@ static esp_err_t api(httpd_req_t *r){
         }
         bool ok=read_config(j,&next);cJSON_Delete(j);
         if(!ok)return httpd_resp_send_err(r,HTTPD_400_BAD_REQUEST,"Config");
-        if(nvs_set_blob(nv,"cfg11",&next,sizeof next)!=ESP_OK||nvs_commit(nv)!=ESP_OK)
+        if(nvs_set_blob(nv,"cfg15",&next,sizeof next)!=ESP_OK||nvs_commit(nv)!=ESP_OK)
             return httpd_resp_send_500(r);
         httpd_resp_sendstr(r,"OK");vTaskDelay(pdMS_TO_TICKS(700));esp_restart();
     }
@@ -265,7 +279,7 @@ static esp_err_t api(httpd_req_t *r){
     cJSON_AddBoolToObject(j,"enabled",cfg.enabled);
     cJSON_AddNumberToObject(j,"usb",usb_state);
     cJSON_AddNumberToObject(j,"uptime",now());
-    diagnostics(j);
+    diagnostics(j);archive_status(j);
     unsigned unique24=0;
     xSemaphoreTake(lock,portMAX_DELAY);
     unsigned stamp=now()+1;
@@ -335,7 +349,8 @@ void network_start(void){
     remote_init();
     size_t n=sizeof cfg;
     Config saved={0};
-    if(nvs_get_blob(nv,"cfg11",&saved,&n)==ESP_OK&&n==sizeof saved)cfg=saved;
+    if(nvs_get_blob(nv,"cfg15",&saved,&n)==ESP_OK&&n==sizeof saved)cfg=saved;
+    else if((n=sizeof saved,nvs_get_blob(nv,"cfg11",&saved,&n)==ESP_OK)&&n==offsetof(Config,ntp))memcpy(&cfg,&saved,n);
     else if((n=sizeof saved,nvs_get_blob(nv,"cfg7",&saved,&n)==ESP_OK)&&n==offsetof(Config,gap))memcpy(&cfg,&saved,n);
     else if((n=sizeof saved,nvs_get_blob(nv,"cfg6",&saved,&n)==ESP_OK)&&n==offsetof(Config,wide))memcpy(&cfg,&saved,n);
     else if((n=sizeof saved,nvs_get_blob(nv,"cfg5",&saved,&n)==ESP_OK)&&n==offsetof(Config,voltage))memcpy(&cfg,&saved,n);
@@ -346,6 +361,7 @@ void network_start(void){
         if(nvs_get_blob(nv,"cfg",&saved,&n)==ESP_OK&&n==((offsetof(Config,tx)+3)&~(size_t)3))
             memcpy(&cfg,&saved,offsetof(Config,tx));
     }
+    archive_init();
     ESP_ERROR_CHECK(esp_netif_init());ESP_ERROR_CHECK(esp_event_loop_create_default());
     esp_netif_create_default_wifi_ap();esp_netif_create_default_wifi_sta();
     wifi_init_config_t init=WIFI_INIT_CONFIG_DEFAULT();
@@ -372,15 +388,16 @@ void network_start(void){
         ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA,&sta));ready=true;
     }
     ESP_ERROR_CHECK(esp_wifi_start());
-    httpd_config_t h=HTTPD_DEFAULT_CONFIG();h.stack_size=12288;h.max_open_sockets=4;h.lru_purge_enable=true;
+    httpd_config_t h=HTTPD_DEFAULT_CONFIG();h.max_uri_handlers=9;h.stack_size=12288;h.max_open_sockets=4;h.lru_purge_enable=true;
     httpd_handle_t http;
     ESP_ERROR_CHECK(httpd_start(&http,&h));
     httpd_uri_t routes[]={{.uri="/",.method=HTTP_GET,.handler=page},
+        {.uri="/stats",.method=HTTP_GET,.handler=api},
         {.uri="/coverage",.method=HTTP_GET,.handler=api},{.uri="/control",.method=HTTP_POST,.handler=api},
         {.uri="/ota",.method=HTTP_POST,.handler=api},{.uri="/send",.method=HTTP_POST,.handler=api},
         {.uri="/history",.method=HTTP_GET,.handler=api},
         {.uri="/api",.method=HTTP_GET,.handler=api},{.uri="/api",.method=HTTP_POST,.handler=api}};
-    for(int i=0;i<8;i++)ESP_ERROR_CHECK(httpd_register_uri_handler(http,&routes[i]));
+    for(int i=0;i<9;i++)ESP_ERROR_CHECK(httpd_register_uri_handler(http,&routes[i]));
     ESP_ERROR_CHECK(xTaskCreate(telemetry_task,"telemetry",8192,NULL,2,NULL)==pdPASS?ESP_OK:ESP_ERR_NO_MEM);
     ESP_ERROR_CHECK(xTaskCreate(guard,"guard",4096,NULL,5,NULL)==pdPASS?ESP_OK:ESP_ERR_NO_MEM);
     if(cfg.enabled)ESP_ERROR_CHECK(xTaskCreate(worker,"aprs",10240,NULL,3,NULL)==pdPASS?ESP_OK:ESP_ERR_NO_MEM);

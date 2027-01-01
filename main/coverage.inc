@@ -4,7 +4,7 @@ typedef struct {
     unsigned sector[36],distance,positions,azimuth;
     char far[10];
 } Bucket;
-static Bucket hours[24];
+static Bucket hours[24],lifetime;
 static Route routes[100];
 static unsigned routed;
 typedef struct {char name[10];unsigned last;uint16_t hits[24];} Peer;
@@ -80,8 +80,9 @@ static void observe_rf(const uint8_t *p,size_t n){
     xSemaphoreTake(lock,portMAX_DELAY);
     unsigned t=now();
     Bucket *b=bucket_at(t/3600);
+    char name[10]={0};
     if(r.used){
-        char name[10];call_text(name,r.path+7*(r.used-1));
+        call_text(name,r.path+7*(r.used-1));
         count_peer(neighbors,24,name,b->hour);
     }
     Observation *seen=NULL;
@@ -90,7 +91,8 @@ static void observe_rf(const uint8_t *p,size_t n){
         if(v->valid&&v->key==key&&t-v->ts<30){seen=v;break;}
     }
     if(seen){
-        b->dup++;
+        b->dup++;lifetime.dup++;
+        if(r.used||seen->direct)log15(t,key,r.src,'X',name,NULL,0,0);
         if(r.used||seen->direct){xSemaphoreGive(lock);return;}
         // Direct copy arrived second. Keep exactly one RX, in the hour of direct reception.
         Bucket *prior=hours+(seen->ts/3600)%24;
@@ -99,11 +101,14 @@ static void observe_rf(const uint8_t *p,size_t n){
     }else{
         seen_rf[cursor_rf++%96]=(Observation){key,t,true,!r.used};
     }
+    if(!seen)lifetime.rx++;
+    log15(t,key,r.src,r.used?'R':seen?'U':'D',name,fix?sym:NULL,lat,lon);
     b->rx++;
     if(!r.used){
-        b->direct++;
+        b->direct++;lifetime.direct++;
         if(fix){
-            b->positions++;
+            b->positions++;lifetime.positions++;
+            measure(&lifetime,r.src,lat,lon);
             direct_fix(r.src,sym,lat,lon,t);
             measure(b,r.src,lat,lon);
         }
@@ -113,6 +118,7 @@ static void observe_rf(const uint8_t *p,size_t n){
 static void cover_tx(Route r){
     xSemaphoreTake(lock,portMAX_DELAY);
     Bucket *b=bucket();b->tx++;r.at=now();
+    lifetime.tx++;log15(r.at,0,r.src,'T',NULL,NULL,0,0);
     routes[routed++%100]=r;
     count_peer(sources,64,r.src,b->hour);
     xSemaphoreGive(lock);
@@ -138,6 +144,7 @@ static esp_err_t coverage_json(httpd_req_t *req){
 #define EMIT(...) do{int len=snprintf(line,sizeof line,__VA_ARGS__);if(len<0||len>=sizeof line||httpd_resp_send_chunk(req,line,len)!=ESP_OK)return ESP_FAIL;}while(0)
     xSemaphoreTake(lock,portMAX_DELAY);
     unsigned h=bucket()->hour,head_tx=routed;
+    Bucket life=lifetime;
     xSemaphoreGive(lock);
     EMIT("{\"hour\":%u,\"bins\":[",h);
     for(unsigned i=0;i<24&&i<=h;i++){
@@ -186,7 +193,11 @@ static esp_err_t coverage_json(httpd_req_t *req){
         // Symbol bytes may be quotes or backslashes.
         EMIT("%s[\"%s\",%u,%.6f,%.6f,%d,%d]",printed_fixes++?",":"",f.call,f.at,f.lat,f.lon,f.sym[0],f.sym[1]);
     }
-    EMIT("]}");
+    EMIT("],\"life\":[%u,%u,%u,%u,\"%s\",%u",life.rx,life.direct,life.tx,life.dup,life.far,life.distance);
+    int end=0;
+    for(int i=0;i<36;i++)end+=sprintf(line+end,",%u",life.sector[i]);
+    end+=sprintf(line+end,",%u,%u]}",life.positions,life.azimuth);
+    if(httpd_resp_send_chunk(req,line,end)!=ESP_OK)return ESP_FAIL;
 #undef EMIT
     return httpd_resp_send_chunk(req,NULL,0);
 }

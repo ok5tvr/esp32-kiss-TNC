@@ -1,0 +1,17 @@
+const fs=require('fs'),assert=require('assert');
+const s=fs.readFileSync('main/index.html','utf8');
+const {rolling,parseStats}=new Function(s.slice(s.indexOf('function mapped('),s.indexOf('function heardList('))+s.split('// WINDOW_START')[1].split('// WINDOW_END')[0]+';return {rolling,parseStats}')();
+const pages=parseStats(Uint8Array.from(fs.readFileSync(process.argv[2])).buffer);
+const d={run:2,uptime:100,loc:true,lat:49,lon:13};
+pages.push({run:2,at:100,events:['R','U','X','T'].map((k,i)=>({k,hash:44,t:80+i,src:'OK5TVR',sym:'/#',lat:50,lon:13}))});
+let a=rolling(pages,d,24);
+assert(a.unknown&&a.unique===1&&a.uniqueDirect===1);
+assert.deepStrictEqual(a.bins[0].slice(0,4),[1,1,1,2]);
+assert(a.dx[0].m>111000&&a.avg===a.dx[0].m);
+d.origin=1705086400;
+a=rolling(pages,d,24);
+assert(!a.unknown&&a.unique===2&&a.bins[23][0]===1);
+for(const n of [0,1,6,12])assert.equal(rolling(pages,d,n).unique,1);
+pages[0].origin=0;
+assert(rolling(pages,d,24).unknown);
+console.log('PASS: archive, exact 24h cutoff, offline restart, direct upgrade, DX');

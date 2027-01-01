@@ -20,6 +20,7 @@ static void telemetry_task(void *arg){
     while(1){
         vTaskDelay(pdMS_TO_TICKS(1000));
         beat_tele=now();
+        if(!updating)archive_poll();
         if(updating)continue;
         unsigned ts=now();
         if(ts>=read_at){read_sensors();read_at=ts+10;}

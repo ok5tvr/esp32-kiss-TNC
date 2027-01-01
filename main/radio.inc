@@ -21,6 +21,7 @@ static Station *station(const char *s,bool create){
 }
 static bool recent(unsigned stamp){return stamp&&now()+1-stamp<1800;}
 #include "scheduler.h"
+#include "archive.inc"
 #include "coverage.inc"
 static Scheduler sched_tx;
 static atomic_uint digi_tx,digi_dup,last_rx,last_digi,usb_fail,usb_runs,port_resets;

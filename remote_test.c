@@ -17,6 +17,7 @@ static int httpd_resp_send_chunk(int *req,const char *s,int n){
 static struct {bool loc;double lat,lon;char call[10];} cfg={true,49,13,"OK5TVR"};
 static unsigned clock_s;
 static unsigned now(void){return clock_s;}
+#define log15(...) ((void)0)
 #include "main/coverage.inc"
 int main(void){
     Scheduler q={0};Job j={.priority=Q_TEL},out;

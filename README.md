@@ -1,4 +1,33 @@
-# OK5TVR • ESP32-S3 KISS TNC 0.14
+# OK5TVR • ESP32-S3 KISS TNC 0.15
+
+## 0.15 • Pokrytí a čas / Coverage and time
+
+V Pokrytí je výchozí klouzavé okno 24 h. Lze zvolit 1, 6, 12 nebo 24 h a souhrn od startu.
+RX bez duplicit, přímo a přes DIGI, unikátní značky včetně SSID, opakování, duplicity, přímý dosah po 10°, TOP 10 a hodinový graf.
+Průměr vychází z poslední přímé polohy každé značky. DX používá nejvzdálenější přímou polohu.
+Od startu zůstávají celkové čítače a maxima v RAM, graf pokrývá nejvýše 24 h a žebříčky závisejí na dostupné historii.
+
+DIGI běží i bez internetu. Pro samostatný AP vypni iGate a nech SSID prázdné.
+Po připojení k síti se ESP pokusí získat UTC z pool.ntp.org nebo z nastaveného místního NTP serveru.
+Do synchronizace lze převzít čas z prohlížeče v Pokrytí. Zkontroluj hodiny počítače.
+Bez UTC se používá čas od startu. Po restartu se započtou jen běhy se známou vazbou na UTC, jakmile je znám i aktuální čas.
+Změna značky nebo polohy QTH oddělí historii. Po aktualizaci obnov stránku pomocí Ctrl+F5.
+
+Flash je ve výchozím stavu aktivní. Vyhrazeno 480 × 4096 B od 0x620000 za OTA.
+Na starší tabulce OTA se oblast kontroluje před použitím. Před instalací zálohuj vlastní data a nepoužívej tuto oblast pro jiné účely.
+Kruhový archiv uchovává až 60 480 událostí. Nenaplněné bloky kapacitu snižují.
+Zápis po hodině s daty nebo po 126 událostech, nejdříve za 45 s, navíc ukotvení času po synchronizaci.
+Při jednom zápisu za hodinu se sektor znovu maže po 20 dnech. Výpadek napájení může ztratit dosud nezapsanou dávku.
+CRC32 a zpětné čtení odhalí poškození, nezajišťují utajení. Značky, poloha a časy mohou zůstat čitelné i déle než 24 h.
+Volba Jen RAM zastaví další ukládání historie, staré záznamy nesmaže. Použije hodinové intervaly s omezenými statistikami.
+Fronta a pracovní blok zabírají 8 896 B staticky, čtení navíc dočasně 4 KiB. Web provozuj jen v důvěryhodné síti.
+
+**English.** Coverage defaults to a rolling 24-hour window. Select 1/6/12/24 hours or since boot.
+RF works offline. Disable iGate and clear the SSID for AP-only operation. Use local NTP or set UTC from a trusted browser.
+Previous sessions need a time reference on both sides of a reboot. Without one only current uptime is reliable.
+The optional 1.875 MiB ring stores unencrypted calls, positions and event metadata, never message bodies or passwords.
+Up to 126 events per CRC-checked sector, normally flushed hourly or when full. Power loss may discard pending events.
+RAM-only mode limits statistics to coarse buckets and does not erase existing history. Restrict HTTP access to trusted networks.
 
 ## 0.14 • Měření přímého dosahu / Direct coverage
 
