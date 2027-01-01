@@ -1,5 +1,13 @@
 # OK5TVR • ESP32-S3 KISS TNC 0.15
 
+APRS digipeater a iGate na ESP32-S3 pro radiostanici Quansheng UV-K1 s firmwarem Fusion. Stanice se připojuje přes USB v režimu KISS TNC. Webové rozhraní v češtině a angličtině ukazuje polohy stanic, přímý dosah a stav DIGI.
+
+An ESP32-S3 APRS digipeater and iGate for the Quansheng UV-K1 running Fusion in USB KISS TNC mode. The Czech and English web interface shows station locations, direct RF coverage and digipeater activity.
+
+[![Mapa slyšených stanic APRS a poslední příjem na OK5TVR-10 / APRS station map and recent packets](docs/screenshots/map.webp)](docs/screenshots/map.webp)
+
+[Galerie webového rozhraní / Web interface gallery](docs/screenshots/README.md)
+
 ## 0.15 • Pokrytí a čas / Coverage and time
 
 V Pokrytí je výchozí klouzavé okno 24 h. Lze zvolit 1, 6, 12 nebo 24 h a souhrn od startu.
