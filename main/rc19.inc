@@ -81,7 +81,7 @@ static void info19(int cmd,char *s){
     if(cmd==R_STATUS)snprintf(s,68,"DIGI %s IGATE %s DOWN %s USB %s",digi19()?"ON":"OFF",
         !igate19()?"OFF":online?"ON":"OFFLINE",down19()?"ON":"OFF",usb_state==1?"OK":"OFF");
     if(cmd==R_UPTIME)snprintf(s,68,"UP %ud %uh %um",t/86400,t/3600%24,t/60%60);
-    if(cmd==R_VER)strcpy(s,"OK5TVR 0.20 ESP32-S3");
+    if(cmd==R_VER)strcpy(s,"OK5TVR 0.21 ESP32-S3");
     if(cmd==R_HELP)strcpy(s,"STATUS STATS TEMP UPTIME DX HEARD GPS VER HELP");
     if(cmd==R_TEMP){
         int temp=die10,v=mv;

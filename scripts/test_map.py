@@ -30,6 +30,46 @@ const checkMap20=()=>{
  if(samples()<30000||camera20.z<70)throw Error('CZ');
  el('fit20').click();paint20();
  if(manual20!==null)throw Error('reset');
+ el('view-paths').hidden=true;el('view-map').hidden=false;current='map';
+ latest={...latest,uptime:120,sym:'/#',stations:[{call:'TEST-2',lat:51,lon:16,sym:'/>'}]};
+ const main21=el('map');
+ draw(latest);
+ const original=stationView.z;
+ el('more21').click();
+ if(stationView.z!==original*1.5)throw Error('button');
+ el('eu21').click();
+ if(stationView.z>=15)throw Error('Europe preset');
+ el('fit21').click();
+ if(targets.length!==2)throw Error('fit stations');
+ const r=main21.getBoundingClientRect(),at=(id,x,y)=>({pointerId:id,button:0,clientX:r.left+x*r.width/920,clientY:r.top+y*r.height/530});
+ const z0=stationView.z;
+ main21.dispatchEvent(new WheelEvent('wheel',{...at(0,200,100),deltaY:-150,cancelable:true}));
+ if(stationView.z<=z0)throw Error('station wheel');
+ const oldX=stationView.x;
+ main21.setPointerCapture=()=>{};
+ main21.onpointerdown(at(1,100,150));main21.onpointermove(at(1,170,150));
+ if(stationView.x>=oldX)throw Error('station drag');
+ const z1=stationView.z;
+ main21.onpointerdown(at(2,270,150));main21.onpointermove(at(2,370,150));
+ main21.onpointerup(at(1));main21.onpointerup(at(2));
+ if(Math.abs(stationView.z-2*z1)>0.001)throw Error('pinch');
+ const fixed=stationView.x;
+ draw(latest);
+ if(fixed!==stationView.x||manual20!==null)throw Error('refresh');
+ el('cz21').click();
+ if(stationView.z!==original)throw Error('CZ reset');
+ let opened=0;
+ const t=targets[0],click=at(3,t.u,t.v);
+ t.l.click=()=>opened++;
+ const delay=window.setTimeout;
+ window.setTimeout=fn=>{fn();return 0};
+ main21.onclick(click);
+ if(opened)throw Error('drag opened link');
+ main21.onpointerdown(click);main21.onpointerup(click);main21.onclick(click);
+ window.setTimeout=delay;
+ if(opened!==1)throw Error('station link');
+ main21.dispatchEvent(new KeyboardEvent('keydown',{key:'0'}));
+ if(stationMode!=='fit')throw Error('keyboard');
  document.body.dataset.maptest='pass'
 };
 checkMap20()
@@ -45,4 +85,4 @@ with TemporaryDirectory() as work:
              '--window-size='+size,'--user-data-dir='+str(folder/'profile'),'--dump-dom',page.as_uri()]
         dom=subprocess.check_output(cmd,timeout=30)
         assert b'data-maptest="pass"' in dom
-        print('PASS offline route canvas, Europe, CZ, wheel and fit',size)
+        print('PASS station and path maps, zoom, fit, drag, pinch, links, keyboard, refresh',size)

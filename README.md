@@ -1,4 +1,4 @@
-# OK5TVR • ESP32-S3 KISS TNC 0.20
+# OK5TVR • ESP32-S3 KISS TNC 0.21
 
 APRS digipeater a iGate na ESP32-S3 pro Quansheng UV-K1 s Fusion a Baofeng UV-5R Mini s OpenUV. Komunikuje s KISS TNC. Webové rozhraní v češtině a angličtině ukazuje polohy stanic, přímý dosah a stav DIGI.
 
@@ -8,9 +8,15 @@ An ESP32-S3 APRS digipeater and iGate for Quansheng UV-K1 (Fusion) and Baofeng U
 
 [Galerie webového rozhraní / Web interface gallery](docs/screenshots/README.md)
 
+## 0.21 • Interaktivní mapa stanic / Interactive station map
+
+Na hlavní mapě táhni myší nebo prstem. Přiblížení měň kolečkem, dvojklikem, dvěma prsty nebo tlačítky +/−. Klávesnice podporuje šipky, +/− a 0. Ruční pohled se při aktualizaci zachová a vypne sledování středu QTH. Přizpůsobit stanicím automaticky zahrne nové polohy. Jedním kliknutím na symbol otevřeš OpenStreetMap.
+
+Drag to pan and use the wheel, double click, pinch or +/− to zoom. Keyboard controls are arrows, +/− and 0. Manual navigation survives data refresh and stops QTH centering. Fit stations follows new positions. Single-click a station symbol to open OpenStreetMap.
+
 ## 0.20 • Evropa / Europe
 
-**CS** Na Mapě zaškrtni Evropu pro přehled kontinentu. V nabídce Cesty zvol ČR, Evropu nebo Přizpůsobit trase. Mapu přibliž kolečkem, dvojklikem, tlačítky +/− nebo dvěma prsty. Posunuj tažením. Na klávesnici používej šipky, +/− a 0. Ruční pohled vydrží automatické obnovení dat. Výběr jiného paketu či změna filtrů přizpůsobí mapu novému výběru. Hranice a měřítko jsou orientační, při velkém přiblížení se přesnost nezvyšuje.
+**CS** Na Mapě vyber Evropu pro přehled kontinentu. V nabídce Cesty zvol ČR, Evropu nebo Přizpůsobit trase. Mapu přibliž kolečkem, dvojklikem, tlačítky +/− nebo dvěma prsty. Posunuj tažením. Na klávesnici používej šipky, +/− a 0. Ruční pohled vydrží automatické obnovení dat. Výběr jiného paketu či změna filtrů přizpůsobí mapu novému výběru. Hranice a měřítko jsou orientační, při velkém přiblížení se přesnost nezvyšuje.
 
 **EN** Select Europe on the station map for a continental overview. In Paths, choose CZ, Europe or Fit route. Zoom with the wheel, double click, +/− or pinch. Drag to pan. Keyboard controls are arrows, +/− and 0. The viewport survives automatic refresh and resets for a new packet or filter. Boundaries and scale are approximate.
 

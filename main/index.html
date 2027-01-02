@@ -47,7 +47,11 @@ aside{padding:20px}.row{flex-wrap:wrap;justify-content:space-between;gap:12px}
 #quick div{padding:7px 0;justify-content:space-between;gap:10px;font-size:13px}
 #quick strong{font-weight:600;color:var(--ink)}
 #mapcount,#heardCount{font-size:12px;color:var(--accent);background:var(--tint);padding:4px 10px;border-radius:16px}
-#map{display:block;width:100%;background:#f5f9f8;border:1px solid var(--line);border-radius:9px}
+.mapTools{margin:10px 0;gap:6px}.mapTools button{padding:9px 10px}
+.mapTools [aria-pressed]{background:white;border:1px solid var(--line);color:var(--ink)}
+.mapTools [aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:var(--tint)}
+#map:active,#canvas18:active{cursor:grabbing!important}
+#map{touch-action:none;cursor:grab;display:block;width:100%;background:#f5f9f8;border:1px solid var(--line);border-radius:9px}
 .filters,.legend,#points{justify-content:flex-start;gap:8px 18px;font-size:12px;color:var(--muted)}
 .filters{margin:14px 0}.legend{margin-top:14px}.legend small{margin-left:auto;font-size:11px}
 .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#b76608;margin-right:4px}
@@ -150,7 +154,7 @@ pre,#preview{padding:14px;background:#f4f7f8;color:#26454c;white-space:pre-wrap;
 <div id="health" hidden><span>TNC <b id="usb"></b></span><span>Wi-Fi <b id="ip"></b></span><span>APRS-IS <b id="is"></b></span><button id="air" data-link="service"></button></div>
 <div class="langs"><button id="cs" lang="cs">CS</button><button id="en" lang="en">EN</button></div></header>
 <p id="msg" role="status"></p>
-<section id="auth"><div class="sign"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a2 2 0 1 1 0 4 2 2 0 0 1 0-4M7.8 5a6.5 6.5 0 0 0 0 10M16.2 5a6.5 6.5 0 0 1 0 10M5 2a10 10 0 0 0 0 16M19 2a10 10 0 0 1 0 16M12 12l-3 10m3-10 3 10"/></svg></div><h1>Přihlášení ke stanici</h1><form id="login"><label>Klíč ze sériového monitoru<input required type="password" id="key" autocomplete="current-password"></label><button>Přihlásit se</button></form><small>ESP32-S3 · KISS · v0.20</small></section>
+<section id="auth"><div class="sign"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a2 2 0 1 1 0 4 2 2 0 0 1 0-4M7.8 5a6.5 6.5 0 0 0 0 10M16.2 5a6.5 6.5 0 0 1 0 10M5 2a10 10 0 0 0 0 16M19 2a10 10 0 0 1 0 16M12 12l-3 10m3-10 3 10"/></svg></div><h1>Přihlášení ke stanici</h1><form id="login"><label>Klíč ze sériového monitoru<input required type="password" id="key" autocomplete="current-password"></label><button>Přihlásit se</button></form><small>ESP32-S3 · KISS · v0.21</small></section>
 <main hidden id="dash">
 <nav><button data-page="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 3h7v10H3zM14 3h7v6h-7zM3 17h7v4H3zM14 13h7v8h-7z"/></svg>Přehled</button><button data-page="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15M15 6v15"/></svg>Mapa</button>
 <button data-page="tracker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 21 3l-8 18-2-8z"/></svg>Tracker</button>
@@ -164,7 +168,7 @@ pre,#preview{padding:14px;background:#f4f7f8;color:#26454c;white-space:pre-wrap;
 <button data-page="rc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v4"/></svg>Ovládání</button>
 <button data-page="service"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 7a6 6 0 0 1-8 7l-7 7-3-3 7-7a6 6 0 0 1 7-8l-4 4 4 4 4-4z"/></svg>Servis</button>
 <button data-page="config"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h4m4 0h8M4 12h10m4 0h2M4 18h4m4 0h8M8 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M14 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M8 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg>Nastavení</button>
-<small>v0.20</small></nav>
+<small>v0.21</small></nav>
 <div class="workspace">
 <div class="page" id="view-home" hidden>
 <div class="row heading"><h2>Přehled stanice</h2><span id="homeState"></span></div>
@@ -177,13 +181,16 @@ pre,#preview{padding:14px;background:#f4f7f8;color:#26454c;white-space:pre-wrap;
 <div class="page" id="view-map" hidden>
 <div class="overview"><div>
 <div class="row heading"><h2>Mapa stanic</h2><span id="mapcount"></span></div>
-<div class="row filters"><label><input id="stationEU" type="checkbox"> Evropa</label><label><input id="zoom" type="checkbox"> Přizpůsobit stanicím</label><label><input id="directMap" type="checkbox"> Pouze přímé polohy</label><select id="mapHours" aria-label="Počet hodin"><option value="1">1 h</option><option value="6">6 h</option><option value="12">12 h</option><option value="24" selected>24 h</option><option value="0">Od spuštění</option></select></div>
+<div class="row filters"><label><input id="directMap" type="checkbox"> Pouze přímé polohy</label><select id="mapHours" aria-label="Počet hodin"><option value="1">1 h</option><option value="6">6 h</option><option value="12">12 h</option><option value="24" selected>24 h</option><option value="0">Od spuštění</option></select></div>
 <div class="row filters"><label><input id="qth17" type="checkbox"> Střed na QTH</label><label><input id="rings17" type="checkbox" checked> Kruhy</label>
 <label><input id="rays17" type="checkbox"> Spojnice</label><label><input id="edge17" type="checkbox"> Dosah po 10°</label>
 <label><input id="tracks17" type="checkbox"> Trasy</label><label><input id="heat17" type="checkbox"> Četnost příjmu</label>
 <label><input id="osm17" type="checkbox"> OpenStreetMap online</label></div>
 <small id="tiles17"></small><small id="layerInfo"></small>
-<canvas id="map" width="920" height="530"></canvas>
+<div class="row mapTools"><div><button id="less21" aria-label="Oddálit">−</button> <button id="more21" aria-label="Přiblížit">+</button></div>
+<div><button id="fit21" aria-pressed="false">Přizpůsobit stanicím</button> <button id="cz21" aria-pressed="true">ČR</button> <button id="eu21" aria-pressed="false">Evropa</button></div></div>
+<canvas id="map" tabindex="0" aria-label="Mapa stanic" width="920" height="530"></canvas>
+<small style="display:block;margin:6px 0">Posun tažením · přiblížení kolečkem nebo dvěma prsty</small>
 <div class="row legend"><span><i></i> Vlastní QTH</span><span><i></i> Přímo</span><span style="color:#315fba">● Přes DIGI</span><small>Natural Earth · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a></small></div>
 <div id="points" class="row"></div></div>
 <aside><div class="row heading"><h3>Poslední příjem</h3><button data-link="stations">Všechny →</button></div>
@@ -626,40 +633,57 @@ function move20(factor,from=[460,245],to=from){
  manual20=camera20={x:Math.max(-180,Math.min(180,u)),y:Math.max(-90,Math.min(90,v)),z:next,k};
  redraw20()
 }
-function place20(e){
- const r=routeCanvas.getBoundingClientRect();
- return [(e.clientX-r.left)*920/r.width,(e.clientY-r.top)*490/r.height]
+function navigation21(canvas,height,move,keys,hands=new Map(),select=null){
+ const center=[460,height/2];
+ let dragged=false,start=null,clickTimer;
+ function point(e){
+  const r=canvas.getBoundingClientRect();
+  return [(e.clientX-r.left)*920/r.width,(e.clientY-r.top)*height/r.height]
+ }
+ function gesture(){
+  const [a,b]=hands.values();
+  return b?{center:[(a[0]+b[0])/2,(a[1]+b[1])/2],span:Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]))}:{center:a,span:1}
+ }
+ canvas.onpointerdown=e=>{
+  if(e.button!==0||hands.size>=2)return;
+  if(!hands.size){dragged=false;start=[e.clientX,e.clientY]}else dragged=true;
+  canvas.setPointerCapture(e.pointerId);hands.set(e.pointerId,point(e))
+ };
+ canvas.onpointermove=e=>{
+  if(!hands.has(e.pointerId))return;
+  if(!dragged&&Math.hypot(e.clientX-start[0],e.clientY-start[1])<4)return;
+  dragged=true;clearTimeout(clickTimer);
+  const prev=gesture();hands.set(e.pointerId,point(e));const next=gesture();
+  move(next.span/prev.span,prev.center,next.center)
+ };
+ canvas.onpointerup=canvas.onlostpointercapture=e=>hands.delete(e.pointerId);
+ canvas.onpointercancel=e=>{dragged=true;hands.delete(e.pointerId)};
+ canvas.onwheel=e=>{
+  e.preventDefault();clearTimeout(clickTimer);
+  const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?height:1);
+  move(Math.exp(Math.min(.7,Math.max(-.7,-dy*.0025))),point(e))
+ };
+ canvas.ondblclick=e=>{clearTimeout(clickTimer);if(!dragged)move(2,point(e))};
+ if(select)canvas.onclick=e=>{
+  clearTimeout(clickTimer);
+  if(dragged||e.detail>1)return;
+  const hit=select(...point(e));
+  if(hit)clickTimer=setTimeout(()=>hit.click(),320)
+ };
+ el(keys.more).onclick=()=>move(1.5,center);
+ el(keys.less).onclick=()=>move(1/1.5,center);
+ canvas.onkeydown=e=>{
+  const actions={'+':keys.more,'=':keys.more,'-':keys.less,'0':keys.fit};
+  const directions={ArrowRight:[-80,0],ArrowLeft:[80,0],ArrowDown:[0,-80],ArrowUp:[0,80]};
+  if(Object.hasOwn(actions,e.key))el(actions[e.key]).click();
+  else if(Object.hasOwn(directions,e.key))move(1,center,center.map((v,i)=>v+directions[e.key][i]));else return;
+  e.preventDefault()
+ }
 }
-function touch20(){
- const [a,b]=hands20.values();
- return b?{center:[(a[0]+b[0])/2,(a[1]+b[1])/2],span:Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]))}:{center:a,span:1}
-}
-routeCanvas.onpointerdown=e=>{
- if(e.button!==0||hands20.size>=2)return;
- routeCanvas.setPointerCapture(e.pointerId);hands20.set(e.pointerId,place20(e))
-};
-routeCanvas.onpointermove=e=>{
- if(!hands20.has(e.pointerId))return;
- const prev=touch20();hands20.set(e.pointerId,place20(e));const next=touch20();
- move20(next.span/prev.span,prev.center,next.center)
-};
-routeCanvas.onpointerup=routeCanvas.onpointercancel=routeCanvas.onlostpointercapture=e=>hands20.delete(e.pointerId);
-routeCanvas.onwheel=e=>{
- e.preventDefault();const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?490:1);
- move20(Math.exp(Math.min(.7,Math.max(-.7,-dy*.0025))),place20(e))
-};
-routeCanvas.ondblclick=e=>move20(2,place20(e));
-el('more20').onclick=()=>move20(1.5);
-el('less20').onclick=()=>move20(1/1.5);
+navigation21(routeCanvas,490,move20,{more:'more20',less:'less20',fit:'fit20'},hands20);
 el('fit20').onclick=()=>{manual20=null;redraw20()};
 el('cz20').onclick=()=>{manual20=fit20(border);redraw20()};
 el('eu20').onclick=()=>{manual20=fit20(europe20);redraw20()};
-routeCanvas.onkeydown=e=>{
- const actions={'+':'more20','=':'more20','-':'less20','0':'fit20'},dirs={ArrowRight:[380,245],ArrowLeft:[540,245],ArrowDown:[460,165],ArrowUp:[460,325]};
- if(Object.hasOwn(actions,e.key))el(actions[e.key]).click();
- else if(Object.hasOwn(dirs,e.key))move20(1,[460,245],dirs[e.key]);else return;
- e.preventDefault()
-};
 
 let data18,selected18,filtered18=[],busy18=false,next18=0;
 const val18=id=>el(id+'18').value.trim().toUpperCase();
@@ -1485,16 +1509,15 @@ const border=[[14.81,50.858],[14.982,50.859],[14.997,50.959],[14.961,50.993],[15
 const cities=[['Praha',14.42,50.08],['Brno',16.61,49.20],['Ostrava',18.26,49.82],['Plzeň',13.38,49.75],['Liberec',15.06,50.77],['Olomouc',17.25,49.59],['Č. Budějovice',14.47,48.97],['Hradec Králové',15.83,50.21],['Karlovy Vary',12.87,50.23],['Zlín',17.67,49.22]];
 let latest,targets=[],nextPlot=0;
 let tile17=null;
-function online17(c,x,y,scale){
- if(!el('osm17').checked||current!=='map')return null;
- const z=Math.max(1,Math.min(15,Math.round(Math.log2(scale*360*Math.cos(y*Math.PI/180)/256))));
- const world=256*2**z,px=a=>(a+180)*world/360;
- const py=a=>(1-Math.asinh(Math.tan(Math.max(-85,Math.min(85,a))*Math.PI/180))/Math.PI)*world/2;
- const left=px(x)-460,top=py(y)-265,key=[z,Math.floor(left/256),Math.floor(top/256),Math.floor((left+919)/256),Math.floor((top+529)/256)].join();
+function online17(c,x,y,scale,k){
+ if(!el('osm17').checked||current!=='map'||Math.abs(y)>85||scale*k<2)return null;
+ const world=360*scale*k,z=Math.max(1,Math.min(15,Math.round(Math.log2(world/256))));
+ const side=world/(2**z),px=a=>(a+180)*world/360,py=a=>(180-merc21(a))*world/360;
+ const left=px(x)-460,top=py(y)-265,key=[z,Math.floor(left/side),Math.floor(top/side),Math.floor((left+920)/side),Math.floor((top+530)/side)].join();
  if(tile17?.key!==key||tile17.failed&&Date.now()>tile17.retry){
   const group=tile17={key,images:[],retry:Date.now()+90000};
-  for(let i=Math.floor(left/256);i<=Math.floor((left+919)/256);i++)
-   for(let j=Math.floor(top/256);j<=Math.floor((top+529)/256);j++){
+  for(let i=Math.floor(left/side);i<=Math.floor((left+920)/side);i++)
+   for(let j=Math.floor(top/side);j<=Math.floor((top+530)/side);j++){
     if(j<0||j>=2**z)continue;
     const im=new Image();group.images.push([im,i,j]);
     im.onload=()=>{if(group===tile17&&group.images.every(([m])=>m.naturalWidth))draw(latest)};
@@ -1505,7 +1528,10 @@ function online17(c,x,y,scale){
  if(tile17.failed||!tile17.images.length||tile17.images.some(([im])=>!im.naturalWidth)){
   el('tiles17').textContent=tile17.failed?L('OSM nedostupná · offline mapa','OSM unavailable · offline map'):L('Načítám OSM…','Loading OSM…');return null;
  }
- for(const [im,i,j] of tile17.images)c.drawImage(im,Math.round(i*256-left),Math.round(j*256-top));
+ for(const [im,i,j] of tile17.images){
+  const u=Math.round(i*side-left),v=Math.round(j*side-top);
+  c.drawImage(im,u,v,Math.round((i+1)*side-left)-u,Math.round((j+1)*side-top)-v)
+ }
  return {xy:(lon,lat)=>[px(lon)-left,py(lat)-top],scale:world/360/Math.cos(y*Math.PI/180)};
 }
 function layers17(c,d,xy,scale,pts){
@@ -1550,22 +1576,55 @@ function layers17(c,d,xy,scale,pts){
 }
 for(const id of ['rings17','rays17','heat17','tracks17','osm17','edge17','qth17']){
  el(id).onchange=()=>{
-  if(id==='qth17'){el('stationEU').checked=false;el('zoom').checked=false}
+  if(id==='qth17'){selectView21(el(id).checked?'qth':'cz');return}
   el('mapHours').hidden=false;
   if(!cov)loadCoverage();draw(latest);
  };
 }
 
-function draw(d){
- dashboard17(d);
+let stationMode='cz',stationView=null,stationFrame=0;
+function selectView21(mode){
+ stationMode=mode;el('qth17').checked=mode==='qth';
+ for(const key of ['fit','cz','eu'])el(key+'21').setAttribute('aria-pressed',String(mode===key));
+ if(latest)draw(latest)
+}
+for(const key of ['fit','cz','eu'])el(key+'21').onclick=()=>selectView21(key);
+function merc21(lat){return Math.asinh(Math.tan(Math.max(-85,Math.min(85,lat))*Math.PI/180))*180/Math.PI}
+function move21(factor,from,to=from){
+ if(!stationView)return;
+ const {x,y,z,k,osm}=stationView;
+ const next=Math.max(2,Math.min(18000,z*factor));
+ let u=x+(from[0]-460)/(z*k)-(to[0]-460)/(next*k);
+ let v=y-(from[1]-265)/z+(to[1]-265)/next;
+ let newK=k,newZ=next;
+ if(osm){
+  const cy=merc21(y)-(from[1]-265)/(z*k)+(to[1]-265)/(next*k);
+  v=Math.max(-85,Math.min(85,Math.atan(Math.sinh(cy*Math.PI/180))*180/Math.PI));
+  newK=Math.cos(v*Math.PI/180);newZ=Math.min(18000,next*k/newK)
+ }
+ stationView={x:Math.max(-180,Math.min(180,u)),y:Math.max(-90,Math.min(90,v)),z:newZ,k:newK,osm};
+ if(stationMode!=='manual'){
+  stationMode='manual';el('qth17').checked=false;
+  for(const key of ['fit','cz','eu'])el(key+'21').setAttribute('aria-pressed','false')
+ }
+ if(!stationFrame)stationFrame=requestAnimationFrame(()=>{stationFrame=0;if(latest)draw(latest,true)})
+}
+navigation21(el('map'),530,move21,{more:'more21',less:'less21',fit:'fit21'},new Map(),
+ (x,y)=>targets.find(t=>Math.hypot(t.u-x,t.v-y)<20)?.l);
+function draw(d,moving=false){
+ if(!moving)dashboard17(d);
  latest=d;targets=[];if(d.gps>=2)d={...d,loc:d.fix18,lat:d.lat18,lon:d.lon18};
  const pts=mapStations(d);if(d.loc)pts.unshift({call:d.call||'QTH',lat:d.lat,lon:d.lon,own:true,sym:d.sym});
- const center=el('qth17').checked&&d.loc;
- const zoom=el('zoom').checked&&pts.length;
- const bounds=el('stationEU').checked?europe20:zoom?pts.map(p=>[p.lon,p.lat]):border;
- const xs=bounds.map(p=>p[0]),ys=bounds.map(p=>p[1]);
- const x=center?d.lon:(Math.min(...xs)+Math.max(...xs))/2,y=center?d.lat:(Math.min(...ys)+Math.max(...ys))/2,k=Math.max(.08,Math.cos(y*Math.PI/180));
- let scale=center?165:Math.min(830/Math.max(.5,(Math.max(...xs)-Math.min(...xs))*k),454/Math.max(.35,Math.max(...ys)-Math.min(...ys)));
+ if(stationMode!=='manual'||!stationView){
+  const center=stationMode==='qth'&&d.loc;
+  const bounds=stationMode==='eu'?europe20:stationMode==='fit'&&pts.length?pts.map(p=>[p.lon,p.lat]):border;
+  const xs=bounds.map(p=>p[0]),ys=bounds.map(p=>p[1]);
+  const x=center?d.lon:(Math.min(...xs)+Math.max(...xs))/2,y=center?d.lat:(Math.min(...ys)+Math.max(...ys))/2,k=Math.max(.08,Math.cos(y*Math.PI/180));
+  const z=center?165:Math.min(830/Math.max(.5,(Math.max(...xs)-Math.min(...xs))*k),454/Math.max(.35,Math.max(...ys)-Math.min(...ys)));
+  stationView={x,y,k,z}
+ }
+ const {x,y,k,z}=stationView;
+ let scale=z;
  let xy=(lon,lat)=>[460+(lon-x)*scale*k,265-(lat-y)*scale];
  const c=el('map').getContext('2d');c.clearRect(0,0,920,530);
  c.lineWidth=1;c.strokeStyle='#dde8e6';c.beginPath();
@@ -1575,15 +1634,16 @@ function draw(d){
  function label(s,u,v,color){c.lineWidth=4;c.strokeStyle='#f6fbf9';c.strokeText(s,u,v);c.fillStyle=color;c.fillText(s,u,v)}
  const mobile=window.innerWidth<610;c.font=mobile?'24px system-ui':'18px system-ui';c.textAlign='center';
  el('tiles17').textContent='';
- const osm=online17(c,x,y,scale);
+ const osm=online17(c,x,y,scale,k);
+ stationView.osm=!!osm;
  if(osm){xy=osm.xy;scale=osm.scale}
  layers17(c,d,xy,scale,pts);
  const extra=el('tracks17').checked||el('heat17').checked;
  el('layerInfo').textContent=extra&&!statsView?L('Pro trasy a četnost je nutný archiv.','Tracks and density require the archive.'):el('heat17').checked?L('Přímé polohy na buňku při tomto přiblížení · ','Direct fixes per cell at this zoom · ')+'🔴 1–4   🟠 5–19   🟡 20–49   🟢 50+':'';
  if(!osm&&scale>70)for(const [city,lon,lat] of cities){let [u,v]=xy(lon,lat);dot(u,v,4,'#6d8b83');label(city,u,v-10,'#47605b')}
  c.textAlign='left';label(L('S ↑','N ↑'),22,34,'#6d8b83');
- const km=[10000,5000,2000,1000,500,200,100,50,20,10,5,2,1].find(n=>n*scale/111.2<160)||1;
- c.fillRect(22,500,km*scale/111.2,3);label(km+' km',22,490,'#6d8b83');
+ const km=[10000,5000,2000,1000,500,200,100,50,20,10,5,2,1,.5,.2,.1].find(n=>n*scale/111.2<160)||.1;
+ c.fillRect(22,500,km*scale/111.2,3);label(km<1?km*1000+' m':km+' km',22,490,'#6d8b83');
  el('points').replaceChildren();c.font=mobile?'bold 27px system-ui':'bold 18px system-ui';
  for(const p of pts){
  const [u,v]=xy(p.lon,p.lat),color=p.own?'#b76608':p.fixDirect||el('directMap').checked?'#00796c':'#315fba';
@@ -1597,9 +1657,6 @@ function draw(d){
  const mini=el('mini17').getContext('2d');mini.clearRect(0,0,920,530);mini.drawImage(el('map'),0,0);
 }
 window.addEventListener('resize',()=>{if(latest)draw(latest)});
-el('stationEU').onchange=()=>{el('zoom').checked=el('qth17').checked=false;draw(latest)};
-el('zoom').onchange=()=>{el('stationEU').checked=false;el('qth17').checked=false;draw(latest)};
-el('map').onclick=e=>{const r=e.target.getBoundingClientRect();const hit=targets.find(t=>Math.hypot(t.u-(e.clientX-r.left)*920/r.width,t.v-(e.clientY-r.top)*530/r.height)<20);if(hit)hit.l.click()};
 let historyRows=[];
 const series=[['RX','pkt'],['TNC TX','pkt'],['APRS-IS','pkt'],['Volná RAM','KiB'],['Wi-Fi','dBm'],['Teplota čipu','°C',10],['Napájení','V',1000],['Stanice za 30 min','']];
 function plot(rows){
