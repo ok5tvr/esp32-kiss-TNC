@@ -78,6 +78,16 @@ const checkMap20=()=>{
  if(el('objectCards').children.length!==4||!editor.elements.rf.checked||editor.elements.is.checked)throw Error('objects');
  editor.elements.note.value='changed';editor.oninput();fillObjects([obj,obj,obj,obj],-1);
  if(editor.elements.note.value!=='changed'||!editor.querySelectorAll('button')[1].disabled)throw Error('object draft');
+ for(const id of [20,21]){
+  for(const k of ['geo','mh','names','caps','measure'])el(k+id).checked=true;
+  el('world'+id).click(); if(id===20)paint20();
+  if((id===20?camera20:stationView).z!==2.5)throw Error('world');
+  const h=id===20?245:265;
+  pick23(id,460,h);pick23(id,485,h);if(id===20)paint20();
+  if(!el('result'+id).textContent.includes('1111.95 km · 90°'))throw Error('measure');
+  el('home'+id).click();if(id===20)paint20();
+  if(Math.abs((id===20?camera20:stationView).x-13.37)>.01)throw Error('QTH');
+ }
  document.body.dataset.maptest='pass'
 };
 checkMap20()

@@ -1,4 +1,4 @@
-# OK5TVR • ESP32-S3 KISS TNC 0.22.2
+# OK5TVR • ESP32-S3 KISS TNC 0.23
 
 APRS digipeater a iGate na ESP32-S3 pro Quansheng UV-K1 s Fusion a Baofeng UV-5R Mini s OpenUV. Komunikuje s KISS TNC. Webové rozhraní v češtině a angličtině ukazuje polohy stanic, přímý dosah a stav DIGI.
 
@@ -7,6 +7,12 @@ An ESP32-S3 APRS digipeater and iGate for Quansheng UV-K1 (Fusion) and Baofeng U
 [![Mapa slyšených stanic APRS a poslední příjem na OK5TVR-10 / APRS station map and recent packets](docs/screenshots/map.webp)](docs/screenshots/map.webp)
 
 [Galerie webového rozhraní / Web interface gallery](docs/screenshots/README.md)
+
+## 0.23 • Světová mapa / World map
+
+**CZ** Na záložkách Mapa a Cesty zvol Svět, Evropu, ČR, QTH nebo automatické přizpůsobení. Pro QTH nastav vlastní polohu nebo zajisti platnou GPS pozici. Volitelně zapni státy, hlavní města, souřadnice nebo síť Maidenhead. Popisky se mění s přiblížením. Zapni Měřit a klepni na dva body pro vzdálenost po povrchu koule a počáteční azimut od severu. Třetí klepnutí začíná nové měření. Vypnutím měření obnovíš otevírání odkazů na stanice.
+
+**EN** Both maps support World, Europe, CZ, QTH and automatic fit. QTH needs a configured position or valid GPS fix. Enable countries, capitals, coordinates or Maidenhead as needed. Labels depend on zoom. Select Measure and tap two points for great-circle distance and initial true bearing. A third tap starts over. Turn off Measure to follow station links.
 
 ## 0.22.2 • APRS ACK
 
@@ -42,7 +48,7 @@ Drag to pan and use the wheel, double click, pinch or +/− to zoom. Keyboard co
 
 **EN** Select Europe on the station map for a continental overview. In Paths, choose CZ, Europe or Fit route. Zoom with the wheel, double click, +/− or pinch. Drag to pan. Keyboard controls are arrows, +/− and 0. The viewport survives automatic refresh and resets for a new packet or filter. Boundaries and scale are approximate.
 
-Offline borders use [Natural Earth 1:50m Admin 0 Countries](https://www.naturalearthdata.com/downloads/50m-cultural-vectors/50m-admin-0-countries-2/) (public domain) with the existing Czech 1:10m outline. The European subset includes Cyprus and neighboring territory, with eastern and southern limits at 70° E and 32° N. See [scripts/europe.py](scripts/europe.py) to regenerate the embedded euData20 string.
+Offline borders use [Natural Earth 1:50m Admin 0 Countries](https://www.naturalearthdata.com/downloads/50m-cultural-vectors/50m-admin-0-countries-2/) (public domain) with the existing Czech 1:10m outline. Worldwide coverage since 0.23. Run [scripts/europe.py](scripts/europe.py) with Natural Earth ne_50m_admin_0_countries.geojson and ne_50m_populated_places_simple.geojson to regenerate worldData23 and places23.
 
 ## 0.19 • APRS Remote Control
 

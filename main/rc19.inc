@@ -90,7 +90,7 @@ static void info19(int cmd,char *s){
     if(cmd==R_STATUS)snprintf(s,68,"DIGI %s IGATE %s DOWN %s USB %s",digi19()?"ON":"OFF",
         !igate19()?"OFF":online?"ON":"OFFLINE",down19()?"ON":"OFF",usb_state==1?"OK":"OFF");
     if(cmd==R_UPTIME)snprintf(s,68,"UP %ud %uh %um",t/86400,t/3600%24,t/60%60);
-    if(cmd==R_VER)strcpy(s,"OK5TVR 0.22.2 ESP32-S3");
+    if(cmd==R_VER)strcpy(s,"OK5TVR 0.23 ESP32-S3");
     if(cmd==R_HELP){
         s[0]=0;
         for(int i=0;i<R_DOFF;i++)if(allowed19(i)){

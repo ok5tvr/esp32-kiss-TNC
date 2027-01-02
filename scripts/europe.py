@@ -1,6 +1,6 @@
 """Generate offline borders from Natural Earth ne_50m_admin_0_countries.geojson.
 Source blob 9d99f26dc470fcdbd08b062c813005acbdf73ccb (nvkelso/natural-earth-vector).
-Usage: python3 scripts/europe.py input.geojson > europe.txt
+Usage: python3 scripts/europe.py input.geojson > world.txt
 """
 import sys,json,base64
 from collections import defaultdict
@@ -9,10 +9,8 @@ def select(features):
     for f in features:
         p,g=f['properties'],f['geometry']
         code=p['ADM0_A3']
-        if p['CONTINENT']!='Europe' and code not in 'TUR CYP CYN ARM AZE GEO KAZ'.split():
-            continue
         polygons=[g['coordinates']] if g['type']=='Polygon' else g['coordinates']
-        yield code,[a[0] for a in polygons if any(-32<=x<70 and 32<=y<=82 for x,y in a[0])]
+        yield code,[a[0] for a in polygons]
 
 # Simplify shared edges once. Split at junctions to keep borders aligned.
 def simplify(line):
@@ -40,7 +38,7 @@ def encode(data):
         for ring in rings:
             for a,b in zip(ring,ring[1:]):
                 a,b=tuple(a),tuple(b)
-                if a==b or max(a[0],b[0])>70 or min(a[0],b[0]) < -32 or min(a[1],b[1])<32:
+                if a==b:
                     continue
                 adjacent[a].add(b)
                 adjacent[b].add(a)
@@ -89,3 +87,14 @@ def encode(data):
 if __name__=='__main__':
     with open(sys.argv[1]) as f:
         print(encode(select(json.load(f)['features'])))
+    # Optional second input: ne_50m_populated_places_simple.geojson
+    # Natural Earth blob 3fad8f0038ba95c7758800f3f3c148418e7c76d1
+    if len(sys.argv)>2:
+        def props(path):
+            with open(path) as src:
+                return [f['properties'] for f in json.load(src)['features']]
+        states=[[p['NAME_EN'],round(p['LABEL_X'],3),round(p['LABEL_Y'],3),p['LABELRANK'],p['ISO_A2']] for p in props(sys.argv[1])]
+        cities=[[p['name'],round(p['longitude'],3),round(p['latitude'],3),p['scalerank']] for p in props(sys.argv[2]) if p['adm0cap']]
+        for layer in (states,cities):
+            layer.sort(key=lambda p:p[3])
+        print(json.dumps([states,cities],ensure_ascii=False,separators=(',',':')))
