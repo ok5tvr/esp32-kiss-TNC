@@ -14,6 +14,7 @@ jobs:
         with:
           persist-credentials: false
       - run: bash scripts/check.sh
+      - run: python3 scripts/test_card.py
   firmware:
     needs: tests
     runs-on: ubuntu-latest

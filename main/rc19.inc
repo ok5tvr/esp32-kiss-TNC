@@ -9,6 +9,11 @@ static Pending19 pending19;
 static SemaphoreHandle_t rc_lock;
 static unsigned cooldown19,next_issue19,reply19,action19;
 static int deferred19;
+static unsigned issues19[5],issue_slot19;
+static bool limited19(unsigned t){
+    unsigned stamp=issues19[issue_slot19];
+    return stamp&&t+1-stamp<3600;
+}
 static char log19[24][82];
 static unsigned seq19;
 static void audit19(const Input19 *a,const char *why){
@@ -166,7 +171,7 @@ static void process19(const Input19 *a){
     if(pending19.idx&&t>=pending19.until){audit19(&pending19.req,"EXPIRED");pending19.idx=0;}
     char s[68]="";
     if(auth){
-        if(!auth19(&pending19,a,t)){audit19(a,"NO MATCH");return;}
+        if(!auth19(&pending19,a,t)||a->at<pending19.req.at){audit19(a,"NO MATCH");return;}
         unsigned index=pending19.idx;
         if(!matches19(index,strrchr(a->text,' ')+1)){
             audit19(a,"BAD PIN");
@@ -185,12 +190,12 @@ static void process19(const Input19 *a){
         reply_to19(a,s);return;
     }
     if(!allowed19(cmd)){audit19(a,"DISABLED");return;}
-    if(t<reply19)return;
+    if(t<reply19&&info)return;
     if(info){
         info19(cmd,s);reply19=t+10;
         audit19(a,reply_to19(a,s)?"REPLY":"BUSY");return;
     }
-    if(pending19.idx||t<next_issue19||t<cooldown19||card19.used>=100){
+    if(limited19(t)||pending19.idx||t<next_issue19||t<cooldown19||card19.used>=100){
         audit19(a,"BUSY");return;
     }
     // Reserve in flash BEFORE emitting a challenge. No pending state survives boot.
@@ -199,6 +204,8 @@ static void process19(const Input19 *a){
         card19.used=100;audit19(a,"FLASH ERROR");return;
     }
     pending19=(Pending19){.req=*a,.idx=index,.until=t+120};
+    issues19[issue_slot19]=t+1;
+    issue_slot19=(issue_slot19+1)%5;
     next_issue19=t+60;reply19=t+10;
     snprintf(s,sizeof s,"CONFIRM %s KEY %02u",a->text,index);
     if(!reply_to19(a,s)){pending19.idx=0;audit19(a,"BUSY");}
@@ -275,7 +282,9 @@ static esp_err_t web19(httpd_req_t *r,cJSON *j){
         ok=valid_policy19(j,&p)&&save19("rc_policy",&p,sizeof p);
         if(ok){
             policy19=p;enabled19=p.rf||p.is;
-            cancel19();audit19(NULL,"POLICY");
+            cancel19();
+            if(!enabled19){mode19=0;digi_until19=0;igate_until19=0;down_until19=0;}
+            audit19(NULL,"POLICY");
         }
     }else if(!strcmp(action,"generate")){
         ok=address(cfg.call)&&generate19(pins);

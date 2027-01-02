@@ -1221,7 +1221,7 @@ function print19(compact){
   slip.className='slip';codes.className='codes';title.textContent=rcTitle+'   '+(first+1)+'–'+(first+step);
   for(let i=first;i<first+step;i++){
    const cell=document.createElement('span');
-   cell.textContent=String(i+1).padStart(3,' ')+' '+rcPins.slice(i*8,i*8+8);codes.append(cell)
+   cell.textContent=String(i+1).padStart(2,'0').padStart(3,' ')+' '+rcPins.slice(i*8,i*8+8);codes.append(cell)
   }
   slip.append(title,codes);rcSheet.append(slip)
  }

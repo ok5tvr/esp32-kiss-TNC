@@ -78,7 +78,7 @@ int main(void){
     auth[9]=auth[9]=='0'?'1':'0';
     for(int i=0;i<3;i++)send19(auth,false);
     assert(cooldown19==clock19+900&&!pending19.idx);
-    clock19+=901;send19("BEACON",false);assert(!pending19.idx);
+    clock19+=901;assert(limited19(clock19));clock19+=3600;assert(!limited19(clock19));send19("BEACON",false);assert(!pending19.idx);
     card19.used=0;fail=1;send19("BEACON",false);assert(!pending19.idx&&card19.used==100);
     puts("PASS 100 unique PINs, binding, replay, reboot, expiry, timer, lockout, flash failure");
 }

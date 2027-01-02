@@ -8,6 +8,12 @@ An ESP32-S3 APRS digipeater and iGate for Quansheng UV-K1 (Fusion) and Baofeng U
 
 [Galerie webového rozhraní / Web interface gallery](docs/screenshots/README.md)
 
+## 0.19 • APRS Remote Control
+
+[Ovládání, příkazy a tisk karty / Setup, commands and printable card](docs/remote19.md)
+
+Po aktualizaci je nové ovládání vypnuté. Kartu generuj jen v důvěryhodné síti. Remote control starts disabled. Generate the card only on a trusted network.
+
 ## 0.18.4 • GPS GGA / APRS path
 
 **CS** Tracker ukazuje počet satelitů použitých pro výpočet a nadmořskou výšku v metrech ze zpráv GGA. Na GPS zapni RMC i GGA, ideálně 1 Hz. Po 6 s bez čerstvých údajů se zobrazí pomlčka. Výška se nepřidává do vysílaných paketů. Volba Přímo (výchozí), WIDE1-1, WIDE2-1 nebo WIDE1-1,WIDE2-1 platí jen pro majáky trackeru.
