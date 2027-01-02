@@ -103,7 +103,7 @@ void pump_tx(cdc_acm_dev_hdl_t dev){
     if(tracker&&(!fresh18(fix18(),now())||now()+1-j.rxid>=6))return;
     esp_err_t e=send_link16(dev,j.tx.data,j.tx.len,sizeof j.tx.data);
     if(e==ESP_OK){
-        errors=0;sent17(&j);
+        errors=0;sent17(&j);rgb_signal(RGB_TX);
         if(tracker){sent18=now()+1;heading18=j.key/100.0-1;}
         if(j.priority==Q_DIGI){digi_tx++;last_digi=now()+1;cover_tx(j.route);}
         txok++;record("TNC TX",j.tx.label);

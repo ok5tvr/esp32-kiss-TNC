@@ -37,6 +37,7 @@ typedef struct {
     bool ramOnly;
     _Alignas(8) Link tnc;
     _Alignas(8) int gps,gbaud;
+    _Alignas(8) int rgb;
 } Config;
 static Config cfg={.gbaud=9600,.tnc={.baud=115200,.reconnect=true},.ntp="pool.ntp.org",.gap=1200,.limit=20,.host="rotate.aprs2.net",.minutes=30,.tmin=30,.sym="/#",.port=14580};
 const Link *link_config16(void){return &cfg.tnc;}
@@ -66,6 +67,7 @@ static void record(const char *label,const char *s){
     if(!strcmp(label,"RX"))snprintf(packets17[count17++%10],144,"%.143s",r);
     xSemaphoreGive(lock);
 }
+#include "rgb.inc"
 #include "radio.inc"
 #include "remote.inc"
 #include "metrics.inc"
@@ -76,7 +78,9 @@ void radio_frame(const uint8_t *p,size_t n,bool test,int dbm){
     total++;
     if(test){tests++;record("TEST","PASS - Fusion USB RX");return;}
     last_rx=now()+1;
-    digi_receive(p,n,observe18(p,n,dbm));
+    unsigned id=observe18(p,n,dbm);
+    if(id)rgb_signal(RGB_RX);
+    digi_receive(p,n,id);
     observe_rf(p,n);
     Frame f={.at=now()};
     if(!convert(&f,p,n,cfg.call[0]?cfg.call:"LOCAL")){blocked++;return;}
@@ -100,7 +104,7 @@ static bool write_all(int fd,const char *s){
 }
 static void session(int fd){
     char buf[256],line[520];
-    snprintf(buf,sizeof buf,"user %s pass %s vers OK5TVR 0.18\r\n",cfg.call,cfg.pass);
+    snprintf(buf,sizeof buf,"user %s pass %s vers OK5TVR 0.18.1\r\n",cfg.call,cfg.pass);
     status="Přihlášení";
     if(!write_all(fd,buf))return;
     unsigned start=now(),last=start,ping=start,k=0;
@@ -223,6 +227,12 @@ static bool read_config(cJSON *j,Config *c){
     double baud=cJSON_GetNumberValue(cJSON_GetObjectItem(j,"gbaud"));
     if(!(gps>=0&&gps<=3&&gps==floor(gps))||
        !(baud==4800||baud==9600||baud==38400||baud==115200))return false;
+    double rgb=cJSON_GetNumberValue(cJSON_GetObjectItem(j,"rgb"));
+    if(!(rgb==0||rgb==48||rgb==38))return false;
+#ifdef OK5TVR_OTG_BOARD
+    rgb=0;
+#endif
+    c->rgb=rgb;
     c->gps=gps;c->gbaud=baud;
     if(gps>=2){
         c->auto_bc=false;
@@ -289,7 +299,7 @@ static esp_err_t api(httpd_req_t *r){
         }
         bool ok=read_config(j,&next);cJSON_Delete(j);
         if(!ok)return httpd_resp_send_err(r,HTTPD_400_BAD_REQUEST,"Config");
-        if(nvs_set_blob(nv,"cfg18",&next,sizeof next)!=ESP_OK||nvs_commit(nv)!=ESP_OK)
+        if(nvs_set_blob(nv,"cfg181",&next,sizeof next)!=ESP_OK||nvs_commit(nv)!=ESP_OK)
             return httpd_resp_send_500(r);
         httpd_resp_sendstr(r,"OK");vTaskDelay(pdMS_TO_TICKS(700));esp_restart();
     }
@@ -308,6 +318,11 @@ static esp_err_t api(httpd_req_t *r){
     cJSON_AddNumberToObject(j,"uptime",now());
     cJSON_AddNumberToObject(j,"tncMode",cfg.tnc.mode);
     gps_status18(j);
+    cJSON_AddNumberToObject(j,"rgb",cfg.rgb);
+    cJSON_AddBoolToObject(j,"rgbReady",rgb_ready);
+#ifdef OK5TVR_OTG_BOARD
+    cJSON_AddBoolToObject(j,"rgbDisabled",true);
+#endif
     cJSON_AddNumberToObject(j,"baud",cfg.tnc.baud);
     cJSON_AddNumberToObject(j,"kport",cfg.tnc.kport);
     cJSON_AddBoolToObject(j,"reconnect",cfg.tnc.reconnect);
@@ -385,9 +400,14 @@ void network_start(void){
     remote_init();
     size_t n=sizeof cfg;
     Config saved={0};
-    if((nvs_get_blob(nv,"cfg18",&saved,&n)==ESP_OK&&n==sizeof saved)||
+    if((nvs_get_blob(nv,"cfg181",&saved,&n)==ESP_OK&&n==sizeof saved)||
+       ((n=sizeof saved,nvs_get_blob(nv,"cfg18",&saved,&n)==ESP_OK)&&n==offsetof(Config,rgb))||
        ((n=sizeof saved,nvs_get_blob(nv,"cfg16",&saved,&n)==ESP_OK)&&n==offsetof(Config,gps))){
         if(n==offsetof(Config,gps)){saved.gps=0;saved.gbaud=9600;}
+        if(n!=sizeof saved||(saved.rgb!=48&&saved.rgb!=38))saved.rgb=0;
+#ifdef OK5TVR_OTG_BOARD
+        saved.rgb=0;
+#endif
         cfg=saved;
         memset(cfg.tnc.reserved,0,sizeof cfg.tnc.reserved);
         if(!valid_link(&cfg.tnc)){
@@ -408,7 +428,7 @@ void network_start(void){
         if(nvs_get_blob(nv,"cfg",&saved,&n)==ESP_OK&&n==((offsetof(Config,tx)+3)&~(size_t)3))
             memcpy(&cfg,&saved,offsetof(Config,tx));
     }
-    archive_init();init18();
+    archive_init();init18();rgb_init();
     ESP_ERROR_CHECK(esp_netif_init());ESP_ERROR_CHECK(esp_event_loop_create_default());
     esp_netif_create_default_wifi_ap();esp_netif_create_default_wifi_sta();
     wifi_init_config_t init=WIFI_INIT_CONFIG_DEFAULT();
