@@ -1,6 +1,6 @@
 #include "esp_heap_caps.h"
 typedef struct {float lat,lon;char call[10];unsigned at;char kind;} Place18;
-typedef struct {Route route;unsigned id,tx,echo;char via[10],dst[10];float lat,lon;int dbm;} Path18;
+typedef struct {Route route;unsigned id,tx,echo;char via[10],dst[10];float lat,lon,rxlat,rxlon;int dbm;} Path18;
 typedef struct {unsigned hour,rx,tx,confirmed,direct;} Hour18;
 static Path18 *paths18;
 static Place18 *places18,manual18[32];
@@ -68,6 +68,10 @@ static unsigned observe18(const uint8_t *p,size_t n,int dbm){
     if(!pos||n-pos-2>256)return 0;
     call_text(a.dst,p+1);
     char info[257]={0};memcpy(info,p+pos+2,n-pos-2);
+    if(cfg.gps>=2){
+        Fix18 local=fix18();
+        if(fresh18(local,now())){a.rxlat=local.lat;a.rxlon=local.lon;}
+    }else if(cfg.loc){a.rxlat=cfg.lat;a.rxlon=cfg.lon;}
     learn18(a.route.src,a.dst,info,&a);
     xSemaphoreTake(lock,portMAX_DELAY);
     Hour18 *h=hour18();h->rx++;h->direct+=!a.route.used;
@@ -116,8 +120,8 @@ static esp_err_t paths_http18(httpd_req_t *r){
         char path[112],after[112]="";
         path_text(&a.route,false,path);
         if(a.tx)path_text(&a.route,true,after);
-        len+=snprintf(buf+len,sizeof buf-len,"%s[%u,%u,\"%s\",\"%s\",\"%s\",%u,%d,%u,%u,\"%s\",%.6f,%.6f,\"%s\"]",
-            sep,a.id,a.route.at,a.route.src,a.dst,path,a.route.used,a.dbm,a.tx,a.echo,a.via,a.lat,a.lon,after);
+        len+=snprintf(buf+len,sizeof buf-len,"%s[%u,%u,\"%s\",\"%s\",\"%s\",%u,%d,%u,%u,\"%s\",%.6f,%.6f,\"%s\",%.6f,%.6f]",
+            sep,a.id,a.route.at,a.route.src,a.dst,path,a.route.used,a.dbm,a.tx,a.echo,a.via,a.lat,a.lon,after,a.rxlat,a.rxlon);
         sep=",";
         if(len>1500){if(httpd_resp_send_chunk(r,buf,len)!=ESP_OK)return ESP_FAIL;len=0;}
     }

@@ -12,3 +12,4 @@ gcc -std=c11 -O2 -Wall -Werror -Wno-unused-function remote_test.c -lm -o "$tmp/r
 gcc -std=c11 -O2 -Wall -Werror journal_test.c -o "$tmp/journal"
 "$tmp/journal" >"$tmp/pages"
 node stats_test.js "$tmp/pages"
+node paths_test.js

@@ -509,6 +509,7 @@ for(const a of document.querySelectorAll('[placeholder],[aria-label]')){
  }
 }
 function ago(t){return L('před '+elapsed(t),elapsed(t)+' ago')}
+const el=id=>document.getElementById(id), fields=el('cfg').elements;
 let data18,selected18,filtered18=[],busy18=false,next18=0;
 const val18=id=>el(id+'18').value.trim().toUpperCase();
 async function load18(){
@@ -546,6 +547,9 @@ function render18(){
  if(latest.gps>=2){if(latest.fix18)db.set(me,[latest.lon18,latest.lat18]);else db.delete(me)}
  else if(latest.loc)db.set(me,[latest.lon,latest.lat]);
  const nodes=new Map(),edges=new Map(),missing=new Set();
+ if(!graph&&r&&r.length>14){
+  if(r[13]||r[14])db.set(me,[r[14],r[13]]);else db.delete(me)
+ }
  if(!graph&&r&&(r[10]||r[11]))db.set(r[2],[r[11],r[10]]);
  for(const a of graph?rows:r?[r]:[]){
   let prev='',gap=false;
@@ -577,7 +581,7 @@ function render18(){
 }
 for(const k of ['src','via','hop','age','tx','graph'])el(k+'18').oninput=render18;
 el('reload18').onclick=load18;
-const keys18='id uptime src dst path used dbm tx_plus_one echo_plus_one relay lat lon after'.split(' ');
+const keys18='id uptime src dst path used dbm tx_plus_one echo_plus_one relay lat lon after receiver_lat receiver_lon'.split(' ');
 el('json18').onclick=()=>download('paths.json',{columns:keys18,rows:filtered18,db:data18?.db});
 el('csv18').onclick=()=>{const a=document.createElement('a');a.download='paths.csv';a.href=URL.createObjectURL(new Blob([[keys18,...filtered18].map(row=>row.map(v=>'"'+v+'"').join(',')).join('\r\n')],{type:'text/csv'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
 for(const id of ['save18','del18'])el(id).onclick=async()=>{
@@ -610,7 +614,7 @@ function setLanguage(value){
  table.options[0].text=L('/ Základní','/ Primary');
  table.options[1].text=L('\\ Alternativní','\\ Alternate');
  presetButtons();makeCounters();updateSymbol();
- if(latest){render(latest);plot(historyRows);if(cov)paintCoverage()}
+ if(latest){if(current==='paths')render18();render(latest);plot(historyRows);if(cov)paintCoverage()}
  for(const [id,pair] of notices)if(pair.includes(el(id).textContent))el(id).textContent=pair[+en];
  if(el('opResult').textContent&&lastOp)el('opResult').textContent=lastOp.textContent+L(' • požadavek přijat',' • request accepted');
 }
@@ -643,7 +647,6 @@ function overview(d){
  }
 }
 
-const el=id=>document.getElementById(id), fields=el('cfg').elements;
 const table=el('overlay'),symbolInput=fields.sym;
 for(const c of '/\\0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ')
  table.add(new Option(c==='/'?'/ Základní':c==='\\'?'\\ Alternativní':'Overlay '+c,c));
@@ -689,10 +692,10 @@ function heardList(d){
    hint.textContent=title;box.append(hint,value);row.append(box);
   }
   row.append(icon(p.sym));
-  const pathBtn=document.createElement('button');pathBtn.textContent=T('Cesty');pathBtn.onclick=()=>{el('src18').value=p.call;for(const k of ['via','hop','tx','graph'])el(k+'18').value='';el('age18').value='86400';showPage('paths')};row.append(pathBtn);
+  const pathBtn=document.createElement('button');pathBtn.textContent=T('Cesty');pathBtn.onclick=()=>{el('src18').value=p.call;for(const k of ['via','hop','tx','graph'])el(k+'18').value='';el('age18').value='86400';showPage('paths')};pathBtn.style.cssText='display:block;padding:2px 6px;font-size:12px;margin-top:3px';
   const call=document.createElement(mapped(p)?'a':'b');call.textContent=p.call;
   if(mapped(p)){call.href='https://www.openstreetmap.org/?mlat='+p.lat+'&mlon='+p.lon;call.target='_blank';call.rel='noreferrer'}
-  cell(p.sym||L('Bez polohy','No position'),call);cell(L('Příjem','Reception')+' · RSSI',(p.direct?L('Přímo','Direct'):L('Přes digi','Via digi'))+' · '+(p.rfDbm?p.rfDbm+' dBm':'—'));
+  cell(p.sym||L('Bez polohy','No position'),call);row.lastChild.append(pathBtn);cell(L('Příjem','Reception')+' · RSSI',(p.direct?L('Přímo','Direct'):L('Přes digi','Via digi'))+' · '+(p.rfDbm?p.rfDbm+' dBm':'—'));
   cell(L('Před','Age'),elapsed(p.age));cell(L('Pakety','Packets'),p.packets);
   cell(L('Od QTH','From QTH'),isFinite(km)?km.toFixed(1)+' km':'—');cell(L('Stáří polohy','Position age'),mapped(p)?elapsed(p.fixage):'—');
   if(mapped(p)){
@@ -1080,16 +1083,17 @@ function disarm16(){
  el('tx16').disabled=true;
  for(const key of ['tx','trf','auto_bc','direct','w1','w2','wide','down'])fields[key].checked=false;
 }
+fields.gps.onchange=()=>{if(+fields.gps.value>=2)fields.auto_bc.checked=false};
 fields.tncMode.onchange=()=>{disarm16();options16()};
 fields.tx.onchange=()=>{if(!fields.tx.checked)disarm16()};
 el('rx16').onclick=()=>{probe16=latest.total;el('report16').textContent=L('Čekám na nový rámec aktivního TNC…','Waiting for a new frame from the active TNC…')};
 el('tx16').onclick=async()=>{
- if(!confirm(L('Vyslat uloženou polohu přes aktivní TNC na RF?','Transmit the saved position on RF via the active TNC?')))return;
+ if(!confirm(L('Vyslat aktuální polohu přes aktivní TNC na RF?','Transmit the current position on RF via the active TNC?')))return;
  await post({beacon:true});el('report16').textContent=el('result').textContent;
 };
 function render16(d){
  if(probe16!==null&&d.total>probe16){el('report16').textContent=L('Přijat nový rámec KISS.','New KISS frame received.');probe16=null}
- el('tx16').disabled=!d.tx||!d.loc||d.paused||d.usb!==1||+fields.tncMode.value!==d.tncMode||
+ el('tx16').disabled=!d.tx||!(d.gps>=2?d.fix18:d.loc)||d.paused||d.usb!==1||+fields.tncMode.value!==d.tncMode||
   !fields.tx.checked;
  el('diag16').textContent=[d.adapter,d.vidpid,'RX '+d.total,'TX '+d.txok,L('Relace ','Sessions ')+d.usbRuns,L('Chyby ','Errors ')+d.usbFail,'KISS ERR '+d.parseErrors,L('Vynecháno ','Filtered ')+d.filtered].join(' · ');
 }
@@ -1173,6 +1177,7 @@ el('cfg').onsubmit=async e=>{
  e.preventDefault();clearTimeout(timer);
  const d=Object.fromEntries(new FormData(e.target));d.call=d.call.toUpperCase().trim();d.port=Number(d.port);for(const k of flags)d[k]=fields[k].checked;
  for(const k of ['gps','gbaud','tncMode','baud','kport','lat','lon','minutes','tmin','gap','limit'])d[k]=Number(d[k]);
+ if(d.gps>=2&&d.tx&&!confirm(L('Spustit automatické vysílání GPS polohy po prvním platném RMC místo statického majáku?', 'Start automatic GPS transmission on first valid RMC instead of the static beacon?'))){refresh();return}
  if(d.tx&&!confirm(L('Povolit vysílání na RF s uvedenou značkou a nastavením?','Enable RF transmission with this callsign and settings?'))){refresh();return}
  try{const r=await fetch('/api',{method:'POST',headers:{'X-Key':token,'Content-Type':'application/json'},body:JSON.stringify(d)});
  if(!r.ok)throw Error();notice('msg','Uloženo. Po restartu se znovu připoj k Wi-Fi.','Saved. Reconnect to Wi-Fi after restart.');init=true;fields.pwd.value=fields.pass.value='';
