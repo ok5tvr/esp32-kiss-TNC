@@ -1,4 +1,4 @@
-idf_component_register(SRCS "main.c" "net.c" INCLUDE_DIRS "." PRIV_REQUIRES esp_driver_uart esp_adc esp_driver_tsens esp_driver_gpio usb usb_host_cdc_acm esp_wifi esp_http_server nvs_flash esp_netif esp_event esp_timer json lwip app_update esp_app_format esp_partition)
+idf_component_register(SRCS "main.c" "net.c" INCLUDE_DIRS "." PRIV_REQUIRES esp_psram esp_driver_uart esp_adc esp_driver_tsens esp_driver_gpio usb usb_host_cdc_acm esp_wifi esp_http_server nvs_flash esp_netif esp_event esp_timer json lwip app_update esp_app_format esp_partition)
 if(OK5TVR_OTG_BOARD)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE OK5TVR_OTG_BOARD=1)
 endif()
