@@ -1,4 +1,4 @@
-# OK5TVR • ESP32-S3 KISS TNC 0.18.1
+# OK5TVR • ESP32-S3 KISS TNC 0.18.2
 
 APRS digipeater a iGate na ESP32-S3 pro Quansheng UV-K1 s Fusion a Baofeng UV-5R Mini s OpenUV. Komunikuje s KISS TNC. Webové rozhraní v češtině a angličtině ukazuje polohy stanic, přímý dosah a stav DIGI.
 
@@ -8,11 +8,11 @@ An ESP32-S3 APRS digipeater and iGate for Quansheng UV-K1 (Fusion) and Baofeng U
 
 [Galerie webového rozhraní / Web interface gallery](docs/screenshots/README.md)
 
-## 0.18.1 • RGB LED
+## 0.18.2 • RGB LED
 
-**CS** Nastavení → Radiostanice a TNC → RGB LED. Výchozí stav je vypnuto. Pro jednu adresovatelnou LED WS2812 zvol GPIO48 nebo GPIO38 podle revize desky. Zelená 100 ms znamená přijatý rámec AX.25 UI, červená 180 ms úspěšné předání do TNC bez potvrzení RF. Při hustém provozu se záblesky slučují a TX má přednost. Profil OTG má signalizaci deaktivovanou.
+**CS** Nastavení → Radiostanice a TNC → RGB LED. Výchozí stav je vypnuto. Pro WS2812 ulož GPIO48 nebo GPIO38 podle desky. Jas 1–100 % (výchozí 8 %) lze před uložením vyzkoušet tlačítkem Test RGB bez vysílání. Zelená 100 ms znamená přijatý rámec AX.25 UI, červená 180 ms běžný TX a modrá 180 ms opakování DIGI. TX a DIGI označují úspěšné předání do TNC bez potvrzení RF. Při souběhu má DIGI přednost. Profil OTG má signalizaci deaktivovanou.
 
-**EN** Settings → Radio and TNC → RGB LED. Off by default. Select GPIO48 or GPIO38 according to the board revision for one WS2812. Green (100 ms) indicates AX.25 UI reception. Red (180 ms) means the TNC accepted the transfer, without RF confirmation. Bursts coalesce with TX priority. Disabled on the OTG profile.
+**EN** Settings → Radio and TNC → RGB LED. Off by default. Save GPIO48 or GPIO38 according to the board revision for one WS2812. Preview brightness (1–100 %, default 8 %) with Test RGB without transmitting. Green (100 ms) indicates AX.25 UI reception. Red (180 ms) indicates normal TX and blue (180 ms) DIGI forwarding. Both indicate successful TNC transfer without RF confirmation. DIGI takes priority. Disabled on the OTG profile.
 
 ## 0.18 • Cesty paketů / Packet paths · GPS tracker
 

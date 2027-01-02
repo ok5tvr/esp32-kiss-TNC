@@ -38,8 +38,9 @@ typedef struct {
     _Alignas(8) Link tnc;
     _Alignas(8) int gps,gbaud;
     _Alignas(8) int rgb;
+    _Alignas(8) int brightness;
 } Config;
-static Config cfg={.gbaud=9600,.tnc={.baud=115200,.reconnect=true},.ntp="pool.ntp.org",.gap=1200,.limit=20,.host="rotate.aprs2.net",.minutes=30,.tmin=30,.sym="/#",.port=14580};
+static Config cfg={.brightness=8,.gbaud=9600,.tnc={.baud=115200,.reconnect=true},.ntp="pool.ntp.org",.gap=1200,.limit=20,.host="rotate.aprs2.net",.minutes=30,.tmin=30,.sym="/#",.port=14580};
 const Link *link_config16(void){return &cfg.tnc;}
 void link_stats16(cJSON*);
 static nvs_handle_t nv;
@@ -104,7 +105,7 @@ static bool write_all(int fd,const char *s){
 }
 static void session(int fd){
     char buf[256],line[520];
-    snprintf(buf,sizeof buf,"user %s pass %s vers OK5TVR 0.18.1\r\n",cfg.call,cfg.pass);
+    snprintf(buf,sizeof buf,"user %s pass %s vers OK5TVR 0.18.2\r\n",cfg.call,cfg.pass);
     status="Přihlášení";
     if(!write_all(fd,buf))return;
     unsigned start=now(),last=start,ping=start,k=0;
@@ -233,6 +234,9 @@ static bool read_config(cJSON *j,Config *c){
     rgb=0;
 #endif
     c->rgb=rgb;
+    double level=cJSON_GetNumberValue(cJSON_GetObjectItem(j,"brightness"));
+    if(!valid_brightness(level))return false;
+    c->brightness=(int)level;
     c->gps=gps;c->gbaud=baud;
     if(gps>=2){
         c->auto_bc=false;
@@ -270,6 +274,7 @@ static esp_err_t api(httpd_req_t *r){
         cJSON *j=cJSON_Parse(b);
         if(!strcmp(r->uri,"/control")){
             const char *op=cJSON_GetStringValue(cJSON_GetObjectItem(j,"op"));
+            if(op&&!strcmp(op,"rgbTest")){esp_err_t e=rgb_test(r,j);cJSON_Delete(j);return e;}
             if(op&&!strcmp(op,"place")){esp_err_t e=place18(r,j);cJSON_Delete(j);return e;}
             if(op&&!strcmp(op,"clock")){
                 double utc=cJSON_GetNumberValue(cJSON_GetObjectItem(j,"utc"));
@@ -299,7 +304,7 @@ static esp_err_t api(httpd_req_t *r){
         }
         bool ok=read_config(j,&next);cJSON_Delete(j);
         if(!ok)return httpd_resp_send_err(r,HTTPD_400_BAD_REQUEST,"Config");
-        if(nvs_set_blob(nv,"cfg181",&next,sizeof next)!=ESP_OK||nvs_commit(nv)!=ESP_OK)
+        if(nvs_set_blob(nv,"cfg182",&next,sizeof next)!=ESP_OK||nvs_commit(nv)!=ESP_OK)
             return httpd_resp_send_500(r);
         httpd_resp_sendstr(r,"OK");vTaskDelay(pdMS_TO_TICKS(700));esp_restart();
     }
@@ -318,6 +323,7 @@ static esp_err_t api(httpd_req_t *r){
     cJSON_AddNumberToObject(j,"uptime",now());
     cJSON_AddNumberToObject(j,"tncMode",cfg.tnc.mode);
     gps_status18(j);
+    cJSON_AddNumberToObject(j,"brightness",cfg.brightness);
     cJSON_AddNumberToObject(j,"rgb",cfg.rgb);
     cJSON_AddBoolToObject(j,"rgbReady",rgb_ready);
 #ifdef OK5TVR_OTG_BOARD
@@ -400,11 +406,13 @@ void network_start(void){
     remote_init();
     size_t n=sizeof cfg;
     Config saved={0};
-    if((nvs_get_blob(nv,"cfg181",&saved,&n)==ESP_OK&&n==sizeof saved)||
+    if((nvs_get_blob(nv,"cfg182",&saved,&n)==ESP_OK&&n==sizeof saved)||
+       ((n=sizeof saved,nvs_get_blob(nv,"cfg181",&saved,&n)==ESP_OK)&&n==offsetof(Config,brightness))||
        ((n=sizeof saved,nvs_get_blob(nv,"cfg18",&saved,&n)==ESP_OK)&&n==offsetof(Config,rgb))||
        ((n=sizeof saved,nvs_get_blob(nv,"cfg16",&saved,&n)==ESP_OK)&&n==offsetof(Config,gps))){
         if(n==offsetof(Config,gps)){saved.gps=0;saved.gbaud=9600;}
-        if(n!=sizeof saved||(saved.rgb!=48&&saved.rgb!=38))saved.rgb=0;
+        if(n!=sizeof saved||!valid_brightness(saved.brightness))saved.brightness=8;
+        if(n<offsetof(Config,brightness)||(saved.rgb!=48&&saved.rgb!=38))saved.rgb=0;
 #ifdef OK5TVR_OTG_BOARD
         saved.rgb=0;
 #endif

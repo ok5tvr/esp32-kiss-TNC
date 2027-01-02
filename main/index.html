@@ -131,7 +131,7 @@ pre,#preview{padding:14px;background:#f4f7f8;color:#26454c;white-space:pre-wrap;
 <div id="health" hidden><span>TNC <b id="usb"></b></span><span>Wi-Fi <b id="ip"></b></span><span>APRS-IS <b id="is"></b></span><button id="air" data-link="service"></button></div>
 <div class="langs"><button id="cs" lang="cs">CS</button><button id="en" lang="en">EN</button></div></header>
 <p id="msg" role="status"></p>
-<section id="auth"><div class="sign"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a2 2 0 1 1 0 4 2 2 0 0 1 0-4M7.8 5a6.5 6.5 0 0 0 0 10M16.2 5a6.5 6.5 0 0 1 0 10M5 2a10 10 0 0 0 0 16M19 2a10 10 0 0 1 0 16M12 12l-3 10m3-10 3 10"/></svg></div><h1>Přihlášení ke stanici</h1><form id="login"><label>Klíč ze sériového monitoru<input required type="password" id="key" autocomplete="current-password"></label><button>Přihlásit se</button></form><small>ESP32-S3 · KISS · v0.18.1</small></section>
+<section id="auth"><div class="sign"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a2 2 0 1 1 0 4 2 2 0 0 1 0-4M7.8 5a6.5 6.5 0 0 0 0 10M16.2 5a6.5 6.5 0 0 1 0 10M5 2a10 10 0 0 0 0 16M19 2a10 10 0 0 1 0 16M12 12l-3 10m3-10 3 10"/></svg></div><h1>Přihlášení ke stanici</h1><form id="login"><label>Klíč ze sériového monitoru<input required type="password" id="key" autocomplete="current-password"></label><button>Přihlásit se</button></form><small>ESP32-S3 · KISS · v0.18.2</small></section>
 <main hidden id="dash">
 <nav><button data-page="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 3h7v10H3zM14 3h7v6h-7zM3 17h7v4H3zM14 13h7v8h-7z"/></svg>Přehled</button><button data-page="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15M15 6v15"/></svg>Mapa</button>
 <button data-page="stations"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a2 2 0 1 1 0 4 2 2 0 0 1 0-4M7.8 5a6.5 6.5 0 0 0 0 10M16.2 5a6.5 6.5 0 0 1 0 10M5 2a10 10 0 0 0 0 16M19 2a10 10 0 0 1 0 16M12 12l-3 10m3-10 3 10"/></svg>Stanice</button>
@@ -143,7 +143,7 @@ pre,#preview{padding:14px;background:#f4f7f8;color:#26454c;white-space:pre-wrap;
 <button data-page="monitor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v16H3zM7 9l3 3-3 3m6 0h4"/></svg>Monitor</button>
 <button data-page="service"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 7a6 6 0 0 1-8 7l-7 7-3-3 7-7a6 6 0 0 1 7-8l-4 4 4 4 4-4z"/></svg>Servis</button>
 <button data-page="config"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h4m4 0h8M4 12h10m4 0h2M4 18h4m4 0h8M8 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M14 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M8 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg>Nastavení</button>
-<small>v0.18.1</small></nav>
+<small>v0.18.2</small></nav>
 <div class="workspace">
 <div class="page" id="view-home" hidden>
 <div class="row heading"><h2>Přehled stanice</h2><span id="homeState"></span></div>
@@ -269,7 +269,8 @@ pre,#preview{padding:14px;background:#f4f7f8;color:#26454c;white-space:pre-wrap;
 <details id="settings" open><summary>Nastavení sítě a iGate</summary><form id="cfg">
 <h3>GPS · Tracker</h3><div class="grid"><label>GPS<select name="gps"><option value="0">Vypnuto</option><option value="1">Pouze příjem GPS</option><option value="2">SmartBeaconing</option><option value="3">Pevný interval majáku</option></select></label><label>GPS baud<select name="gbaud"><option>4800</option><option selected>9600</option><option>38400</option><option>115200</option></select></label></div><p id="gps18"></p><small id="help18"></small>
 <h3>Radiostanice a TNC</h3>
-<div id="rgbBox"><label>RGB LED · RX / TX<select name="rgb"><option value="0">Vypnuto</option><option value="48">GPIO48</option><option value="38">GPIO38</option></select></label><small id="rgbHelp"></small></div>
+<div id="rgbBox"><label>RGB LED · RX / TX / DIGI<select name="rgb"><option value="0">Vypnuto</option><option value="48">GPIO48</option><option value="38">GPIO38</option></select></label><label><span>Jas LED</span> <b id="rgbPercent"></b><input type="range" min="1" max="100" step="1" name="brightness" value="8"></label>
+<small id="rgbHelp"></small><p><button type="button" id="rgbTest">Test RGB</button> <span id="rgbResult" role="status"></span></p></div>
 <div class="grid">
 <label>Profil TNC<select name="tncMode">
 <option value="0">Quansheng UV-K1 · Fusion USB CDC</option>
@@ -328,7 +329,7 @@ pre,#preview{padding:14px;background:#f4f7f8;color:#26454c;white-space:pre-wrap;
 </div>
 </div></main>
 <script>
-const labels={"Cesty paketů": "Packet paths", "Zdroj": "Source", "Použité DIGI": "Used DIGI", "Hopy": "Hops", "Období": "Period", "Výběr": "Filter", "Vybraný paket": "Selected packet", "Topologie": "Topology", "Alternativní trasy a sousedé": "Alternative routes and neighbors", "Obnovit": "Refresh", "Polohy DIGI": "DIGI positions", "Uložit polohu": "Save location", "Smazat polohu": "Delete location", "Vypnuto": "Off", "Pouze příjem GPS": "GPS monitor only", "Pevný interval majáku": "Fixed beacon interval", "Cesty": "Paths",
+const labels={"Jas LED":"LED brightness","Cesty paketů": "Packet paths", "Zdroj": "Source", "Použité DIGI": "Used DIGI", "Hopy": "Hops", "Období": "Period", "Výběr": "Filter", "Vybraný paket": "Selected packet", "Topologie": "Topology", "Alternativní trasy a sousedé": "Alternative routes and neighbors", "Obnovit": "Refresh", "Polohy DIGI": "DIGI positions", "Uložit polohu": "Save location", "Smazat polohu": "Delete location", "Vypnuto": "Off", "Pouze příjem GPS": "GPS monitor only", "Pevný interval majáku": "Fixed beacon interval", "Cesty": "Paths",
 
  "Přehled":"Dashboard","Přehled stanice":"Station dashboard","Posledních 24 hodin":"Last 24 hours",
  "Posledních 10 paketů z rádia":"Last 10 RF packets","Střed na QTH":"Center on QTH","Kruhy":"Range rings","Spojnice":"Direct links","Dosah po 10°":"Range by 10° sector",
@@ -995,7 +996,7 @@ for(const btn of document.querySelectorAll('[data-op]'))btn.onclick=async()=>{
   if(!r.ok)throw Error();lastOp=btn;el('opResult').textContent=btn.textContent+L(' • požadavek přijat',' • request accepted');await refresh();
  }catch{lastOp=null;notice('opResult','Příkaz nepotvrzen. Ověř stav zařízení.','Command unconfirmed. Check device status.')}finally{btn.disabled=op==='resume'&&(!latest?.tx||!latest?.paused)}
 };
-const configKeys=['rgb','gps','gbaud','tncMode','baud','kport','ntp','ssid','call','host','port','backup','gap','limit','lat','lon','sym','comment','minutes','tmin'];
+const configKeys=['brightness','rgb','gps','gbaud','tncMode','baud','kport','ntp','ssid','call','host','port','backup','gap','limit','lat','lon','sym','comment','minutes','tmin'];
 function download(name,data){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 }
@@ -1004,7 +1005,7 @@ el('saveLog').onclick=()=>download('qth-diagnostics.json',{state:latest,coverage
 el('restore').onchange=async e=>{
  try{
   const data=JSON.parse(await e.target.files[0].text());
-  data.rgb??=0;data.gps??=0;data.gbaud??=9600;data.tncMode??=0;data.baud??=115200;data.kport??=0;data.reconnect??=true;data.ntp??=latest.ntp;data.ramOnly??=latest.ramOnly;
+  data.brightness??=8;data.rgb??=0;data.gps??=0;data.gbaud??=9600;data.tncMode??=0;data.baud??=115200;data.kport??=0;data.reconnect??=true;data.ntp??=latest.ntp;data.ramOnly??=latest.ramOnly;
   if(data.tncMode===2){
    data.tncMode=1;data.baud=115200;data.kport=0;
    for(const k of ['tx','trf','auto_bc','direct','w1','w2','wide','down'])data[k]=false;
@@ -1143,10 +1144,26 @@ function dashboard17(d){
  el('events17').textContent=(d.events||[]).map(([age,i,dur])=>ago(age)+'   '+(i===12?'Boot · '+dur:i===13?'TNC ERR':i>=14?'Internet '+(i===15?'OK':'ERR'):names[i>>1]+' '+(i%2?'ON':'OFF')+(dur?' · '+elapsed(dur):''))).join('\n');
 }
 
+function rgbControls(d){
+ const pin=+fields.rgb.value;
+ el('rgbPercent').textContent=fields.brightness.value+' %';
+ el('rgbTest').disabled=!pin||pin!==d.rgb||!d.rgbReady;
+ el('rgbHelp').textContent=L('Zelená • RX, červená • TX, modrá • DIGI. ','Green • RX, red • TX, blue • DIGI. ')+
+  (!pin||pin!==d.rgb?L('Nejdřív vyber a ulož pin LED.','Select and save the LED pin first.'):
+  !d.rgbReady?L('Chyba LED','LED error'):L('Test použije zvolený jas bez uložení a bez vysílání.','Test previews brightness without saving or transmitting.'));
+}
+fields.brightness.oninput=fields.rgb.onchange=()=>{if(latest)rgbControls(latest)};
+el('rgbTest').onclick=async()=>{
+ try{
+  const r=await fetch('/control',{method:'POST',headers:{'X-Key':token,'Content-Type':'application/json'},body:JSON.stringify({op:'rgbTest',rgb:+fields.rgb.value,brightness:+fields.brightness.value})});
+  if(!r.ok)throw Error();
+  notice('rgbResult','Test spuštěn • zelená → červená → modrá','Test started • green → red → blue')
+ }catch{notice('rgbResult','LED je nedostupná nebo test běží.','LED unavailable or test in progress.')}
+};
 function render(d){
  options16();render16(d);
  el('rgbBox').hidden=!!d.rgbDisabled;
- el('rgbHelp').textContent=(d.rgb&&!d.rgbReady?L('Chyba LED · ','LED error · '):'')+L('Zelená • příjem AX.25. Červená • předáno do TNC. Zvol jen pin připojený k RGB LED.','Green • AX.25 received. Red • sent to TNC. Select only the onboard RGB LED pin.');
+ rgbControls(d);
  el('gps18').textContent='GPS TX → GPIO'+d.pin18+' · GND · 3.3 V UART · RMC · '+(!d.gps?T('Vypnuto'):!d.uart18?'UART ERROR':d.fix18?[d.lat18.toFixed(5),d.lon18.toFixed(5),d.km18.toFixed(1)+' km/h',d.course18<0?'—':d.course18.toFixed(0)+'°'].join(' · '):'NO FIX');
  el('help18').textContent=L('Tracker vyžaduje TX a platnou polohu. Nahrazuje pevný maják. Přímá cesta, interval dle rychlosti 60–1800 s, zatáčky od 30 s.','Tracker requires TX and a valid fix. Replaces the static beacon. Direct path, speed interval 60–1800 s, turns from 30 s.');
  if(current==='paths'&&Date.now()>next18)load18();
@@ -1179,7 +1196,7 @@ el('login').onsubmit=e=>{e.preventDefault();token=el('key').value.trim();nextPlo
 el('cfg').onsubmit=async e=>{
  e.preventDefault();clearTimeout(timer);
  const d=Object.fromEntries(new FormData(e.target));d.call=d.call.toUpperCase().trim();d.port=Number(d.port);for(const k of flags)d[k]=fields[k].checked;
- for(const k of ['rgb','gps','gbaud','tncMode','baud','kport','lat','lon','minutes','tmin','gap','limit'])d[k]=Number(d[k]);
+ for(const k of ['brightness','rgb','gps','gbaud','tncMode','baud','kport','lat','lon','minutes','tmin','gap','limit'])d[k]=Number(d[k]);
  if(d.gps>=2&&d.tx&&!confirm(L('Spustit automatické vysílání GPS polohy po prvním platném RMC místo statického majáku?', 'Start automatic GPS transmission on first valid RMC instead of the static beacon?'))){refresh();return}
  if(d.tx&&!confirm(L('Povolit vysílání na RF s uvedenou značkou a nastavením?','Enable RF transmission with this callsign and settings?'))){refresh();return}
  try{const r=await fetch('/api',{method:'POST',headers:{'X-Key':token,'Content-Type':'application/json'},body:JSON.stringify(d)});

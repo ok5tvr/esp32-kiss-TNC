@@ -134,7 +134,7 @@ static esp_err_t ping17(cdc_acm_dev_hdl_t dev){
 void app_main(void){
     network_start();
     link16=*link_config16();
-    puts("OK5TVR S3 KISS v0.18.1");
+    puts("OK5TVR S3 KISS v0.18.2");
 #ifdef OK5TVR_OTG_BOARD
     puts("Espressif USB-OTG: USB_DEV supply");
     output(GPIO_NUM_17,0);output(GPIO_NUM_13,0);
