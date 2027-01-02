@@ -34,18 +34,52 @@ typedef struct {unsigned hour,rx,tx,direct,distance;char far[10];} Bucket;static
 static struct {char call[10];unsigned last;} stations[32];
 static Scheduler sched_tx;
 static char answer[128];
-static bool send_info(const char *s,const char *label){strcpy(answer,s);return true;}
+#include "main/rc_trace.h"
+static bool submit(Job *j,const char *label){
+    size_t len=j->tx.len-19;
+    assert(len<sizeof answer);
+    memcpy(answer,j->tx.data+18,len);answer[len]=0;return true;
+}
 #define xQueueSend(a,b,c) 1
 static unsigned char flash[2048];
 static int fail;
 static int save(const void *p,size_t n){assert(n<=sizeof flash);if(!fail)memcpy(flash,p,n);return fail;}
 #define nvs_set_blob(a,b,c,d) save(c,d)
 #include "rc19_sim.inc"
+#include <strings.h>
+static bool inbox19=true;
+static Input19 inboxCopy;
+#undef xQueueSend
+#define xQueueSend(a,b,c) (inboxCopy=*(b),1)
+#include "trace22_sim.inc"
+#define LAST22 rows22[serial22%RC_ROWS]
+static void trace_test(void){
+    assert(!take19("OK5TVR-7",":OK5TVR-10:DX",false));
+    assert(!strcmp(LAST22.status,"OFF"));
+    enabled19=true;
+    policy19=(Policy19){.rf=true,.ops={"OK5TVR-7"},.mask=1<<R_DX};
+    assert(take19("OK5TVR-7",":OK5TVR-10: dx {12}34",false));
+    process19(&inboxCopy);
+    assert(strstr(answer,"DX NA")&&!strcmp(LAST22.status,"QUEUE"));
+    assert(!strcmp(status22(&LAST22,26),"NO TX"));
+    state22(inboxCopy.trace,"TNC",NULL);
+    assert(!strcmp(LAST22.status,"TNC"));
+    process19(&inboxCopy);assert(!strcmp(LAST22.status,"RATE"));
+    assert(take19("OK5TVR-8",":OK5TVR-10:DX",false));
+    process19(&inboxCopy);assert(!strcmp(LAST22.status,"DENIED"));
+    assert(!take19("OK5TVR-7",":OK5TVR-11:DX",false));
+    assert(!strcmp(LAST22.status,"SSID"));
+    assert(take19("OK5TVR-7",":OK5TVR-10:AUTH 01 12345678",false));
+    assert(!strcmp(LAST22.command,"AUTH"));
+    reply19=0;enabled19=false;
+    puts("PASS DX, reply-ack, timeout, TNC, rate, denied, SSID, redaction");
+}
 static void send19(const char *s,bool is){
     Input19 a={.at=clock19,.src="OK5TVR-7",.is=is};
     strcpy(a.text,s);process19(&a);
 }
 int main(void){
+    trace_test();
     char pins[801]={0},auth[32],out[32];
     assert(generate19(pins)&&digits19(pins,800));
     for(unsigned i=0;i<100;i++)

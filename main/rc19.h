@@ -8,7 +8,7 @@ enum {R_STATUS,R_STATS,R_TEMP,R_UPTIME,R_DX,R_HEARD,R_GPS,R_VER,R_HELP,
       R_DOFF,R_DON,R_IOFF,R_ION,R_DOWN,R_FILL,R_WIDE,R_BEACON,R_TELE,R_USB,R_BOOT,R_COUNT};
 static const char *const names19[R_COUNT]={"STATUS","STATS","TEMP","UPTIME","DX","HEARD","GPS","VER","HELP",
     "DIGI OFF","DIGI ON","IGATE OFF","IGATE ON","DOWN OFF","MODE FILL","MODE WIDE","BEACON","TELEMETRY","USBRESET","REBOOT"};
-typedef struct {char src[10],text[32];unsigned at;bool is;} Input19;
+typedef struct {char src[10],text[32];unsigned at,trace;bool is;} Input19;
 typedef struct {Input19 req;unsigned idx,until,wrong;} Pending19;
 static inline bool digits19(const char *s,size_t n){
     return strlen(s)==n&&strspn(s,"0123456789")==n;
@@ -34,12 +34,18 @@ static inline bool auth19(const Pending19 *p,const Input19 *a,unsigned t){
 }
 // Strip only a standard trailing APRS message number. Never accept truncated text.
 static inline bool text19(const char *s,char out[32]){
+    while(*s==' ')s++;
     size_t n=strcspn(s,"{");
-    if(!n||n>=32)return false;
     if(s[n]){
         const char *id=s+n+1;
-        if(!*id||strlen(id)>5||strspn(id,"0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ")!=strlen(id))return false;
+        const char *chars="0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        size_t k=strspn(id,chars);
+        if(id[k]=='}'){
+            if(k!=2||!(strlen(id+k+1)==0||strlen(id+k+1)==2)||strspn(id+k+1,chars)!=strlen(id+k+1))return false;
+        }else if(!k||k>5||id[k])return false;
     }
+    while(n&&s[n-1]==' ')n--;
+    if(!n||n>=32)return false;
     for(size_t i=0;i<n;i++){
         char c=s[i];out[i]=c>='a'&&c<='z'?c-32:c;
     }

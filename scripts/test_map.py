@@ -70,6 +70,8 @@ const checkMap20=()=>{
  if(opened!==1)throw Error('station link');
  main21.dispatchEvent(new KeyboardEvent('keydown',{key:'0'}));
  if(stationMode!=='fit')throw Error('keyboard');
+ commands22([['OK5TVR-7','OK5TVR-10','RF','DX','TNC','DX NA',1]],'OK5TVR-10');
+ if(!el('cmdTable').textContent.includes('DX NA')||el('cmdTable').rows.length!==2)throw Error('command trace');
  document.body.dataset.maptest='pass'
 };
 checkMap20()

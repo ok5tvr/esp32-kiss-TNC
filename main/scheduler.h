@@ -2,7 +2,7 @@
 #include "tx.h"
 enum {Q_DIGI,Q_MSG,Q_IS,Q_BCN,Q_TEL,Q_SIZE=8};
 typedef struct {unsigned at;char src[10];uint8_t path[56],used,count;} Route;
-typedef struct {Tx tx;Route route;unsigned priority,key,ms,rxid;} Job;
+typedef struct {Tx tx;Route route;unsigned priority,key,ms,rxid,trace;} Job;
 typedef struct {
     Job jobs[Q_SIZE];unsigned count,full,cancelled,expired,limited;
     unsigned times[60],cursor,sent,last;

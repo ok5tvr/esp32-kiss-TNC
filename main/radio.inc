@@ -103,11 +103,13 @@ void pump_tx(cdc_acm_dev_hdl_t dev){
     xSemaphoreTake(lock,portMAX_DELAY);
     bool ok=dequeue(&sched_tx,milliseconds(),cfg.gap,cfg.limit,&j);
     xSemaphoreGive(lock);
-    if(!ok||paused||updating)return;
+    if(!ok)return;
+    if(paused||updating){state22(j.trace,"BLOCK",NULL);return;}
     if((j.priority==Q_DIGI&&!digi19())||(j.priority==Q_IS&&!down19()))return;
     bool tracker=j.priority==Q_BCN&&j.rxid;
     if(tracker&&(!fresh18(fix18(),now())||now()+1-j.rxid>=6))return;
     esp_err_t e=send_link16(dev,j.tx.data,j.tx.len,sizeof j.tx.data);
+    state22(j.trace,e==ESP_OK?"TNC":"TNC ERR",NULL);
     if(e==ESP_OK){
         errors=0;sent17(&j);rgb_signal(j.priority==Q_DIGI?RGB_DIGI:RGB_TX);
         if(tracker){sent18=now()+1;heading18=j.key/100.0-1;}

@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <string.h>
 #include <stdlib.h>
-typedef struct {char line[512];unsigned hash,at;bool local19;} Frame;
+typedef struct {char line[512];unsigned hash,at,trace;bool local19;} Frame;
 static bool address(const char *s){
     size_t n=strspn(s,"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789");
     if(!n||n>6)return false;

@@ -154,7 +154,7 @@ pre,#preview{padding:14px;background:#f4f7f8;color:#26454c;white-space:pre-wrap;
 <div id="health" hidden><span>TNC <b id="usb"></b></span><span>Wi-Fi <b id="ip"></b></span><span>APRS-IS <b id="is"></b></span><button id="air" data-link="service"></button></div>
 <div class="langs"><button id="cs" lang="cs">CS</button><button id="en" lang="en">EN</button></div></header>
 <p id="msg" role="status"></p>
-<section id="auth"><div class="sign"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a2 2 0 1 1 0 4 2 2 0 0 1 0-4M7.8 5a6.5 6.5 0 0 0 0 10M16.2 5a6.5 6.5 0 0 1 0 10M5 2a10 10 0 0 0 0 16M19 2a10 10 0 0 1 0 16M12 12l-3 10m3-10 3 10"/></svg></div><h1>Přihlášení ke stanici</h1><form id="login"><label>Klíč ze sériového monitoru<input required type="password" id="key" autocomplete="current-password"></label><button>Přihlásit se</button></form><small>ESP32-S3 · KISS · v0.21</small></section>
+<section id="auth"><div class="sign"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a2 2 0 1 1 0 4 2 2 0 0 1 0-4M7.8 5a6.5 6.5 0 0 0 0 10M16.2 5a6.5 6.5 0 0 1 0 10M5 2a10 10 0 0 0 0 16M19 2a10 10 0 0 1 0 16M12 12l-3 10m3-10 3 10"/></svg></div><h1>Přihlášení ke stanici</h1><form id="login"><label>Klíč ze sériového monitoru<input required type="password" id="key" autocomplete="current-password"></label><button>Přihlásit se</button></form><small>ESP32-S3 · KISS · v0.21.1</small></section>
 <main hidden id="dash">
 <nav><button data-page="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 3h7v10H3zM14 3h7v6h-7zM3 17h7v4H3zM14 13h7v8h-7z"/></svg>Přehled</button><button data-page="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15M15 6v15"/></svg>Mapa</button>
 <button data-page="tracker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 21 3l-8 18-2-8z"/></svg>Tracker</button>
@@ -168,7 +168,7 @@ pre,#preview{padding:14px;background:#f4f7f8;color:#26454c;white-space:pre-wrap;
 <button data-page="rc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v4"/></svg>Ovládání</button>
 <button data-page="service"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 7a6 6 0 0 1-8 7l-7 7-3-3 7-7a6 6 0 0 1 7-8l-4 4 4 4 4-4z"/></svg>Servis</button>
 <button data-page="config"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h4m4 0h8M4 12h10m4 0h2M4 18h4m4 0h8M8 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M14 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M8 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg>Nastavení</button>
-<small>v0.21</small></nav>
+<small>v0.21.1</small></nav>
 <div class="workspace">
 <div class="page" id="view-home" hidden>
 <div class="row heading"><h2>Přehled stanice</h2><span id="homeState"></span></div>
@@ -295,6 +295,8 @@ pre,#preview{padding:14px;background:#f4f7f8;color:#26454c;white-space:pre-wrap;
 <button id="rcNew">Vytvořit novou kartu</button> <button id="rcRevoke">Zneplatnit kartu</button>
 <div id="rcTools" hidden><p><button id="rcA4">Tisk A4</button> <button id="rcSmall">Tisk do peněženky</button> <button id="rcHide">Skrýt hesla</button></p></div>
 </section>
+<section><h3 id="cmdTitle"></h3><p id="cmdHint"></p>
+<div style="overflow:auto"><table id="cmdTable" style="min-width:720px;width:100%;text-align:left"></table></div><p id="cmdEmpty"></p></section>
 <section><h3>Historie od startu</h3><pre id="rcLog"></pre></section></div>
 <div class="page" id="view-service" hidden>
 <section id="remote">
@@ -1366,6 +1368,22 @@ function hint19(){
  el('rcHint').textContent=L('Povol RF TX v Nastavení. Veřejné dotazy odpovídají i cizím značkám. Pošli DIGI OFF 30, zkontroluj celý příkaz ve výzvě a odpověz AUTH 07 12345678 podle čísla KEY. Platnost 120 s. Nikdy neodpovídej na nevyžádanou výzvu.','Enable RF TX in Settings. Public queries also answer unknown calls. Send DIGI OFF 30, verify the entire challenge, then reply AUTH 07 12345678 using the requested KEY number. Valid for 120 s. Never answer unsolicited challenges.');
  el('rcWarning').textContent=L('Pouze v důvěryhodné síti. HTTP ani APRS nejsou šifrované. Nová karta ihned ruší původní. Vytiskni ji do 5 minut před opuštěním záložky. Hesla nelze obnovit.','Trusted networks only. HTTP and APRS are unencrypted. A new card immediately replaces the old one. Print within five minutes before leaving the tab. Codes cannot be recovered.')
 }
+function commands22(rows,call){
+ const reason={
+ RX:'Přijato|Received',SSID:'Nesprávné SSID cíle|Wrong destination SSID',OFF:'Ovládání vypnuto|Control off','TX OFF':'Vysílání vypnuto|TX off',SELF:'Vlastní značka|Own call',STOP:'Pozastaveno|Paused',OTA:'Aktualizace|Updating',FULL:'Plná vstupní fronta|Inbox full',FORMAT:'Chybný formát|Invalid format',STALE:'Vypršel čas|Expired',CHANNEL:'Vypnutý kanál|Channel disabled',USB:'TNC odpojeno|TNC disconnected',DENIED:'Nepovolená značka nebo SSID|Sender or SSID denied',DISABLED:'Příkaz vypnut|Command disabled',LOCAL:'Místní omezení|Local restriction',RATE:'Odstup dotazů 10 s|10 s query interval','NO MATCH':'Chybí odpovídající výzva|No matching challenge','BAD PIN':'Chybný PIN|Incorrect PIN',LOCK:'Uzamčeno|Locked',PENDING:'Čeká na AUTH|Awaiting AUTH',CARD:'Karta vyčerpána|Card exhausted',LIMIT:'Časový limit|Rate limit','FLASH ERROR':'Chyba zápisu|Flash error',BLOCK:'TX blokováno|TX blocked',QUEUE:'Ve frontě|Queued','TX FULL':'Nelze zařadit|Queue rejected',OFFLINE:'APRS-IS offline|APRS-IS offline',TNC:'Předáno TNC|Sent to TNC','TNC ERR':'Chyba TNC|TNC error','IS TX':'Odesláno do APRS-IS|Sent to APRS-IS','IS ERR':'Chyba APRS-IS|APRS-IS error','NO TX':'Odeslání nepotvrzeno|Send unconfirmed',DROPPED:'Nezpracováno|Unprocessed'};
+ el('cmdTitle').textContent=L('Přijaté příkazy','Received commands')+' · '+rows.length+'/24';
+ el('cmdHint').textContent='DX → '+call+' · '+L('Od startu, nejnovější nahoře. Předání TNC nepotvrzuje doručení.','Since boot, newest first. TNC handoff does not confirm delivery.');
+ el('cmdEmpty').textContent=rows.length?'':L('Zatím žádný příkaz pro tuto značku.','No commands for this callsign yet.');
+ const table=el('cmdTable');table.replaceChildren();
+ function line(values,tag){
+  const tr=table.insertRow();
+  for(const value of values){const td=document.createElement(tag);td.textContent=value;td.style.padding='8px 6px';tr.appendChild(td)}
+ }
+ line(L('Kdy|Od|Komu|Kanál|Příkaz|Stav|Odpověď','When|From|To|Channel|Command|Status|Reply').split('|'),'th');
+ for(const [src,dst,ch,cmd,status,reply,age] of rows){
+  line([ago(age),src,dst,ch==='IS'?'APRS-IS':ch,cmd,reason[status]?L(...reason[status].split('|')):status,reply||'—'],'td')
+ }
+}
 async function rc19(action='status',extra={}){
  if(rcBusy)return;
  rcBusy=true;hint19();
@@ -1379,6 +1397,7 @@ async function rc19(action='status',extra={}){
   }
   el('rcState').textContent=[d.rf?'RF':'',d.is?'APRS-IS':''].filter(Boolean).join(' + ')||T('Vypnuto');
   el('rcSummary').textContent=[d.mode,...['digi','igate','down'].filter(k=>d[k]).map(k=>k.toUpperCase()+' OFF '+d[k]+' s'),d.locked?'LOCK '+d.locked+' s':'',d.pending?'KEY '+d.pending:''].filter(Boolean).join(' · ');
+  commands22(d.commands||[],d.call);
   el('rcLog').textContent=d.log.join('\n')||'—';
   el('rcLeft').textContent=d.card+' · '+d.remaining+' / 100';
   const title=d.call+' · APRS · '+d.card;
