@@ -52,7 +52,7 @@ jobs:
       - run: pio run -e ${{ matrix.profile }}
       - run: |
           grep -q '^CONFIG_PARTITION_TABLE_CUSTOM=y' sdkconfig.${{ matrix.profile }}
-          if [ "${{ matrix.profile }}" = dratek ]; then grep -q '^CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y' sdkconfig.dratek; fi
+          if [ "${{ matrix.profile }}" = dratek ]; then grep -q '^CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y' sdkconfig.dratek; grep -q "^CONFIG_SPIRAM_MODE_OCT=y" sdkconfig.dratek; fi
   fusion-rssi:
     runs-on: ubuntu-latest
     steps:

@@ -38,11 +38,13 @@ static bool submit(Job *j,const char *label){
     return ok;
 }
 #include "qth17.h"
+#include "tracker.inc"
+#include "paths.inc"
 #include "ops17.inc"
-static void digi_receive(const uint8_t *p,size_t n){
+static void digi_receive(const uint8_t *p,size_t n,unsigned id){
     static DigiCache cache;
     if(!cfg.tx||paused||!(cfg.w1||cfg.w2||cfg.wide||cfg.direct))return;
-    Job j={0};
+    Job j={.rxid=id};
     size_t pos=route_read(&j.route,p,n);
     if(!pos){record("SKIP","AX.25 / UI");return;}
     unsigned key=digi_key(p,pos,n),ts=now();
@@ -74,6 +76,7 @@ static bool send_info(const char *s,const char *label){
     return originate(&j.tx,cfg.call,s)&&submit(&j,label);
 }
 static bool beacon(void){
+    if(cfg.gps>=2)return track18(true);
     if(!cfg.loc)return false;
     char s[140];
     beacon_info(s,sizeof s,cfg.lat,cfg.lon,cfg.sym,cfg.comment);
@@ -86,7 +89,8 @@ esp_err_t send_link16(cdc_acm_dev_hdl_t,uint8_t*,unsigned,unsigned);
 void pump_tx(cdc_acm_dev_hdl_t dev){
     static unsigned period,errors;
     if(updating||paused)return;
-    if(cfg.tx&&cfg.auto_bc&&now()>=period){
+    if(cfg.tx&&cfg.gps>=2)track18(false);
+    if(cfg.tx&&cfg.gps<2&&cfg.auto_bc&&now()>=period){
         if(!period)period=now()+30;
         else period=now()+(beacon()?cfg.minutes*60:10);
     }
@@ -95,9 +99,12 @@ void pump_tx(cdc_acm_dev_hdl_t dev){
     bool ok=dequeue(&sched_tx,milliseconds(),cfg.gap,cfg.limit,&j);
     xSemaphoreGive(lock);
     if(!ok||paused||updating)return;
+    bool tracker=j.priority==Q_BCN&&j.rxid;
+    if(tracker&&(!fresh18(fix18(),now())||now()+1-j.rxid>=6))return;
     esp_err_t e=send_link16(dev,j.tx.data,j.tx.len,sizeof j.tx.data);
     if(e==ESP_OK){
         errors=0;sent17(&j);
+        if(tracker){sent18=now()+1;heading18=j.key/100.0-1;}
         if(j.priority==Q_DIGI){digi_tx++;last_digi=now()+1;cover_tx(j.route);}
         txok++;record("TNC TX",j.tx.label);
     }else{
@@ -143,6 +150,8 @@ static void internet(char *line){
     *gt=0;*colon=0;
     char *path=gt+1,*info=colon+1,dest[10];
     if(!address(line)||!strcmp(line,cfg.call)||!strncmp(line,"NOCALL",6))return;
+    size_t dn=strcspn(path,",");
+    if(dn&&dn<10){char app[10]={0};memcpy(app,path,dn);learn18(line,app,info,NULL);}
     bool net=strstr(path,",TCPIP")||strstr(path,",TCPXX");
     bool msg=target(info,dest);
     xSemaphoreTake(lock,portMAX_DELAY);

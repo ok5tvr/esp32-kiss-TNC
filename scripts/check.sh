@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-for t in test gate_test tx_test digi_test telemetry_test bulletin_test link_test serial_test qth_test; do
+for t in test gate_test tx_test digi_test telemetry_test bulletin_test link_test serial_test gps_test qth_test; do
     gcc -std=c11 -Wall -Werror "$t.c" -lm -o "$tmp/$t"
     "$tmp/$t"
 done

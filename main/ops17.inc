@@ -6,6 +6,7 @@ static struct {char call[10];unsigned n;} relays17[16];
 static void sent17(const Job *j){
     xSemaphoreTake(lock,portMAX_DELAY);
     if(j->priority==Q_DIGI){
+        ids18[tail17%64]=j->rxid;mark18(j->rxid,NULL);
         pending17[tail17++%64]=(Trace17){j->key,now(),j->route.used,true};
     }
     unsigned octets=0;
@@ -21,7 +22,7 @@ static void check17(const Route *r,unsigned key,unsigned t){
         if(!strcmp(via,cfg.call)||!strncmp(via,"WIDE",4)||!strcmp(via,"TCPIP")||!strcmp(via,"TCPXX"))return;
         xSemaphoreTake(lock,portMAX_DELAY);
         for(unsigned j=0;j<64;j++)if(echo17(pending17+j,key,t,i)){
-            confirmed17++;
+            confirmed17++;mark18(ids18[j],via);
             for(unsigned k=0;k<16;k++)if(!relays17[k].n||!strcmp(via,relays17[k].call)){
                 strcpy(relays17[k].call,via);relays17[k].n++;break;
             }

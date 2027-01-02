@@ -131,18 +131,19 @@ pre,#preview{padding:14px;background:#f4f7f8;color:#26454c;white-space:pre-wrap;
 <div id="health" hidden><span>TNC <b id="usb"></b></span><span>Wi-Fi <b id="ip"></b></span><span>APRS-IS <b id="is"></b></span><button id="air" data-link="service"></button></div>
 <div class="langs"><button id="cs" lang="cs">CS</button><button id="en" lang="en">EN</button></div></header>
 <p id="msg" role="status"></p>
-<section id="auth"><div class="sign"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a2 2 0 1 1 0 4 2 2 0 0 1 0-4M7.8 5a6.5 6.5 0 0 0 0 10M16.2 5a6.5 6.5 0 0 1 0 10M5 2a10 10 0 0 0 0 16M19 2a10 10 0 0 1 0 16M12 12l-3 10m3-10 3 10"/></svg></div><h1>Přihlášení ke stanici</h1><form id="login"><label>Klíč ze sériového monitoru<input required type="password" id="key" autocomplete="current-password"></label><button>Přihlásit se</button></form><small>ESP32-S3 · KISS · v0.17</small></section>
+<section id="auth"><div class="sign"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a2 2 0 1 1 0 4 2 2 0 0 1 0-4M7.8 5a6.5 6.5 0 0 0 0 10M16.2 5a6.5 6.5 0 0 1 0 10M5 2a10 10 0 0 0 0 16M19 2a10 10 0 0 1 0 16M12 12l-3 10m3-10 3 10"/></svg></div><h1>Přihlášení ke stanici</h1><form id="login"><label>Klíč ze sériového monitoru<input required type="password" id="key" autocomplete="current-password"></label><button>Přihlásit se</button></form><small>ESP32-S3 · KISS · v0.18</small></section>
 <main hidden id="dash">
 <nav><button data-page="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 3h7v10H3zM14 3h7v6h-7zM3 17h7v4H3zM14 13h7v8h-7z"/></svg>Přehled</button><button data-page="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15M15 6v15"/></svg>Mapa</button>
 <button data-page="stations"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a2 2 0 1 1 0 4 2 2 0 0 1 0-4M7.8 5a6.5 6.5 0 0 0 0 10M16.2 5a6.5 6.5 0 0 1 0 10M5 2a10 10 0 0 0 0 16M19 2a10 10 0 0 1 0 16M12 12l-3 10m3-10 3 10"/></svg>Stanice</button>
 <button data-page="messages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v13H9l-5 4v-4H3zM7 9h10M7 13h6"/></svg>Zprávy</button>
 <button data-page="bulletins"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h6L19 4v16L9 15H3zM9 9v6M5 15l2 6h3l-2-6M22 10v4"/></svg>Bulletiny<span id="blnBadge" hidden></span></button>
+<button data-page="paths"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="4" cy="18" r="3"/><circle cx="19" cy="5" r="3"/><path d="M7 18h10a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h9"/></svg>Cesty</button>
 <button data-page="range"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12l8-8M12 12h.1"/></svg>Pokrytí</button>
 <button data-page="telemetry"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 13h5l3-9 4 16 3-10 2 3h3"/></svg>Telemetrie</button>
 <button data-page="monitor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v16H3zM7 9l3 3-3 3m6 0h4"/></svg>Monitor</button>
 <button data-page="service"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 7a6 6 0 0 1-8 7l-7 7-3-3 7-7a6 6 0 0 1 7-8l-4 4 4 4 4-4z"/></svg>Servis</button>
 <button data-page="config"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h4m4 0h8M4 12h10m4 0h2M4 18h4m4 0h8M8 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M14 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M8 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg>Nastavení</button>
-<small>v0.17</small></nav>
+<small>v0.18</small></nav>
 <div class="workspace">
 <div class="page" id="view-home" hidden>
 <div class="row heading"><h2>Přehled stanice</h2><span id="homeState"></span></div>
@@ -197,6 +198,24 @@ pre,#preview{padding:14px;background:#f4f7f8;color:#26454c;white-space:pre-wrap;
 <small>Posledních 16 položek od startu. Opakování aktualizuje čas a zdroj. Z APRS-IS se zobrazí jen pakety doručené serverem.</small>
 </section>
 </div>
+<div class="page" id="view-paths" hidden>
+<section><h2>Cesty paketů</h2><p id="stat18"></p>
+<div class="grid">
+<label>Zdroj<input id="src18" maxlength="9"></label>
+<label>Použité DIGI<input id="via18" maxlength="9"></label>
+<label>Hopy<select id="hop18"><option value="">*</option><option>0</option><option>1</option><option>2</option><option>3+</option></select></label>
+<label>Období<select id="age18"><option value="900">15 min</option><option value="3600" selected>1 h</option><option value="21600">6 h</option><option value="43200">12 h</option><option value="86400">24 h</option></select></label>
+<label>Výběr<select id="tx18"><option value="">RX</option><option value="7">DIGI TX</option><option value="8">Echo</option></select></label>
+<label>Mapa<select id="graph18"><option value="">Vybraný paket</option><option value="1">Topologie</option></select></label>
+</div>
+<p id="route18"></p><canvas id="canvas18" width="920" height="490" style="width:100%;height:auto;background:#f4f9f8;border-radius:12px"></canvas>
+<small id="legend18"></small><p id="missing18"></p>
+<details><summary>Alternativní trasy a sousedé</summary><pre style="white-space:pre-wrap" id="alt18"></pre></details>
+<p><button id="json18">JSON</button> <button id="csv18">CSV</button> <button id="reload18">Obnovit</button> <span id="err18"></span></p>
+<div id="list18" style="max-height:420px;overflow:auto"></div></section>
+<details><summary>Polohy DIGI</summary><div class="grid"><label>CALL<input id="name18" maxlength="9"></label><label>Lat<input id="x18" type="number" step="any"></label><label>Lon<input id="y18" type="number" step="any"></label></div>
+<button id="save18">Uložit polohu</button> <button id="del18">Smazat polohu</button><span id="dbmsg18"></span><pre id="db18" style="max-height:220px;overflow:auto"></pre></details>
+</div>
 <div class="page" id="view-range" hidden>
 <details id="coverage"><summary>Pokrytí a provoz DIGI</summary>
 <p class="row"><select id="spanHours" aria-label="Počet hodin"><option value="1">1 h</option><option value="6">6 h</option><option value="12">12 h</option><option value="24" selected>24 h</option><option value="0">Od spuštění</option></select>
@@ -248,6 +267,7 @@ pre,#preview{padding:14px;background:#f4f7f8;color:#26454c;white-space:pre-wrap;
 <details><summary>Aktualizace OTA</summary><form id="update"><p>Pouze soubor profilu *-ota.bin. Aktualizuj v důvěryhodné síti.</p><input type="file" id="file" required accept=".bin"><button>Nahrát</button><p id="progress"></p></form></details></div>
 <div class="page" id="view-config" hidden>
 <details id="settings" open><summary>Nastavení sítě a iGate</summary><form id="cfg">
+<h3>GPS · Tracker</h3><div class="grid"><label>GPS<select name="gps"><option value="0">Vypnuto</option><option value="1">Pouze příjem GPS</option><option value="2">SmartBeaconing</option><option value="3">Pevný interval majáku</option></select></label><label>GPS baud<select name="gbaud"><option>4800</option><option selected>9600</option><option>38400</option><option>115200</option></select></label></div><p id="gps18"></p><small id="help18"></small>
 <h3>Radiostanice a TNC</h3>
 <div class="grid">
 <label>Profil TNC<select name="tncMode">
@@ -307,7 +327,8 @@ pre,#preview{padding:14px;background:#f4f7f8;color:#26454c;white-space:pre-wrap;
 </div>
 </div></main>
 <script>
-const labels={
+const labels={"Cesty paketů": "Packet paths", "Zdroj": "Source", "Použité DIGI": "Used DIGI", "Hopy": "Hops", "Období": "Period", "Výběr": "Filter", "Vybraný paket": "Selected packet", "Topologie": "Topology", "Alternativní trasy a sousedé": "Alternative routes and neighbors", "Obnovit": "Refresh", "Polohy DIGI": "DIGI positions", "Uložit polohu": "Save location", "Smazat polohu": "Delete location", "Vypnuto": "Off", "Pouze příjem GPS": "GPS monitor only", "Pevný interval majáku": "Fixed beacon interval", "Cesty": "Paths",
+
  "Přehled":"Dashboard","Přehled stanice":"Station dashboard","Posledních 24 hodin":"Last 24 hours",
  "Posledních 10 paketů z rádia":"Last 10 RF packets","Střed na QTH":"Center on QTH","Kruhy":"Range rings","Spojnice":"Direct links","Dosah po 10°":"Range by 10° sector",
  "Trasy":"Tracks","Četnost příjmu":"Reception density","● Přes DIGI":"● Via DIGI","Účinnost DIGI od startu":"DIGI performance since boot",
@@ -488,8 +509,86 @@ for(const a of document.querySelectorAll('[placeholder],[aria-label]')){
  }
 }
 function ago(t){return L('před '+elapsed(t),elapsed(t)+' ago')}
+let data18,selected18,filtered18=[],busy18=false,next18=0;
+const val18=id=>el(id+'18').value.trim().toUpperCase();
+async function load18(){
+ if(busy18)return;
+ busy18=true;
+ try{
+  const r=await fetch('/paths',{headers:{'X-Key':token},signal:AbortSignal.timeout(15000)});
+  if(!r.ok)throw Error();
+  data18=await r.json();el('err18').textContent='';render18();
+ }catch{el('err18').textContent=L('Chyba načítání','Load failed')}
+ finally{busy18=false;next18=Date.now()+20000}
+}
+const used18=r=>r[4].replace('*','').split(',').slice(0,r[5]);
+function render18(){
+ if(!data18||!latest)return;
+ const d=data18,me=latest.call||'QTH',db=new Map(d.db.map(([s,x,y])=>[s,[y,x]]));
+ const src=val18('src'),via=val18('via'),hop=val18('hop'),tx=+val18('tx'),age=+val18('age');
+ const rows=filtered18=d.rows.filter(r=>d.now-r[1]<=age&&r[2].includes(src)&&(!via||used18(r).some(x=>x.includes(via)))&&(!hop||(hop==='3+'?r[5]>=3:r[5]===+hop))&&(!tx||r[tx]));
+ const graph=!!val18('graph'),r=rows.find(p=>p[0]===selected18)||rows[0];
+ el('stat18').textContent=L('24 hodinových úseků od startu','Up to 24 hourly bins since boot')+' · RX '+d.rx+' · '+L('přímo ','direct ')+d.direct+' · DIGI TX '+d.tx+' · Echo '+d.echo+' | '+(d.psram?'PSRAM '+(d.psram/1048576).toFixed(1)+' MiB':'RAM')+' · '+L('Výběr / historie / kapacita ','Filtered / stored / capacity ')+[rows.length,d.rows.length,d.cap].join(' / ');
+ el('db18').textContent='M = Manual · R = RF · I = APRS-IS\n'+d.db.map(a=>a.join('  ')).join('\n');
+ const routes=new Map(),peers=new Map(),add=(m,k)=>m.set(k,(m.get(k)||0)+1);
+ for(const a of rows){const u=used18(a);add(routes,[a[2],...u,me].join(' → '));add(peers,u.at(-1)||a[2])}
+ const rank=m=>[...m].sort((a,b)=>b[1]-a[1]).map(([s,n])=>n+' ×  '+(100*n/rows.length).toFixed(1)+'%  '+s).join('\n');
+ el('alt18').textContent=rank(routes)+L('\n\nPoslední adresa / přímý zdroj\n','\n\nLast address / direct source\n')+rank(peers);
+ const title=a=>ago(d.now-a[1])+' · '+a[2]+' > '+a[3]+'  '+(a[4]||L('přímo','direct'))+' · '+a[5]+' hop · '+(a[6]?a[6]+' dBm':'—')+(a[7]?' · TX '+a[12]+' (+'+(a[7]-1-a[1])+' s)':'')+(a[8]?' · Echo '+a[9]+' +'+(a[8]-a[7])+' s':'');
+ el('route18').textContent=graph?rows.length+' × RX':r?title(r):L('Žádné pakety','No packets');
+ el('legend18').textContent=L('Zelená přímo · modrá 1 · oranžová 2 · červená 3+ · fialová echo · čárkovaně neúplná cesta. Tloušťka podle počtu paketů.','Green direct · blue 1 · orange 2 · red 3+ · violet echo · dashed incomplete path. Width indicates packet count.');
+ const list=el('list18'),scroll=list.scrollTop;list.replaceChildren();
+ for(const a of rows){
+  const b=document.createElement('button');b.textContent=title(a);b.style.cssText='display:block;width:100%;text-align:left;margin:3px 0;font-weight:500;white-space:normal;background:'+(a===r&&!graph?'#076e65;color:white':'#eef5f4;color:#214846');
+  b.onclick=()=>{selected18=a[0];el('graph18').value='';render18();el('route18').scrollIntoView({block:'center'})};list.append(b)
+ }
+ list.scrollTop=scroll;
+ if(latest.gps>=2){if(latest.fix18)db.set(me,[latest.lon18,latest.lat18]);else db.delete(me)}
+ else if(latest.loc)db.set(me,[latest.lon,latest.lat]);
+ const nodes=new Map(),edges=new Map(),missing=new Set();
+ if(!graph&&r&&(r[10]||r[11]))db.set(r[2],[r[11],r[10]]);
+ for(const a of graph?rows:r?[r]:[]){
+  let prev='',gap=false;
+  for(const s of [a[2],...used18(a),me,...(a[8]?[a[9]]:[])]){
+   if(!db.has(s)||/^(WIDE|TRACE|RELAY)\d*(-\d+)?$/.test(s)){missing.add(s);gap=true;continue}
+   nodes.set(s,db.get(s));
+   if(prev&&prev!==s){
+    const color=prev===me?'#833bc5':['#008567','#1973bd','#d58200','#cd3949'][Math.min(3,a[5])];
+    const k=[prev,s,gap,color].join();
+    if(!edges.has(k))edges.set(k,{prev,s,gap,color,n:0});edges.get(k).n++
+   }
+   prev=s;gap=false
+  }
+ }
+ el('missing18').textContent=missing.size?L('Neznámé polohy nebo aliasy · ','Unknown positions or aliases · ')+[...missing].join(', '):'';
+ const c=el('canvas18').getContext('2d');c.clearRect(0,0,920,490);
+ const pts=nodes.size>1?[...nodes.values()]:border.concat([...nodes.values()]),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+ const x=(Math.min(...xs)+Math.max(...xs))/2,y=(Math.min(...ys)+Math.max(...ys))/2,k=Math.max(.08,Math.cos(y*Math.PI/180)),z=Math.min(380/Math.max(.05,Math.max(...ys)-Math.min(...ys)),730/Math.max(.05,(Math.max(...xs)-Math.min(...xs))*k));
+ const xy=([u,v])=>[460+(u-x)*z*k,245-(v-y)*z];
+ c.beginPath();for(const p of border)c.lineTo(...xy(p));c.closePath();c.fillStyle='#dcece7';c.fill();c.strokeStyle='#89b4a6';c.stroke();
+ for(const {prev,s,gap,color,n} of edges.values()){
+  const [a,b]=xy(nodes.get(prev)),[u,v]=xy(nodes.get(s)),len=Math.hypot(u-a,v-b);
+  c.save();c.translate(a,b);c.rotate(Math.atan2(v-b,u-a));c.strokeStyle=c.fillStyle=color;c.lineWidth=2+Math.min(7,Math.log2(n));c.setLineDash(gap?[8,7]:[]);
+  c.beginPath();c.moveTo(0,0);c.lineTo(len,0);c.stroke();c.translate(len*.65,0);c.beginPath();c.moveTo(9,0);c.lineTo(-8,-8);c.lineTo(-8,8);c.fill();c.restore()
+ }
+ c.font='bold 16px sans-serif';c.textAlign='center';
+ for(const [s,p] of nodes){const [u,v]=xy(p);c.beginPath();c.arc(u,v,6,0,7);c.fillStyle=s===me?'#aa5600':'#134943';c.fill();c.strokeStyle='white';c.lineWidth=4;c.strokeText(s,u,v-12);c.fillText(s,u,v-12)}
+ c.lineWidth=1;
+}
+for(const k of ['src','via','hop','age','tx','graph'])el(k+'18').oninput=render18;
+el('reload18').onclick=load18;
+const keys18='id uptime src dst path used dbm tx_plus_one echo_plus_one relay lat lon after'.split(' ');
+el('json18').onclick=()=>download('paths.json',{columns:keys18,rows:filtered18,db:data18?.db});
+el('csv18').onclick=()=>{const a=document.createElement('a');a.download='paths.csv';a.href=URL.createObjectURL(new Blob([[keys18,...filtered18].map(row=>row.map(v=>'"'+v+'"').join(',')).join('\r\n')],{type:'text/csv'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+for(const id of ['save18','del18'])el(id).onclick=async()=>{
+ try{
+  const r=await fetch('/control',{method:'POST',headers:{'X-Key':token},body:JSON.stringify({op:'place',call:val18('name'),lat:el('x18').valueAsNumber,lon:el('y18').valueAsNumber,remove:id==='del18'})});
+  if(!r.ok)throw Error();el('dbmsg18').textContent='OK';await load18()
+ }catch{el('dbmsg18').textContent=L('Chyba uložení','Save failed')}
+};
+
 function showPage(k){
- current=k;
+ current=k;if(k==='paths')load18();
  if(latest)bulletinView(latest);
  for(const p of document.querySelectorAll('.page'))p.hidden=p.id!=='view-'+k;
  for(const b of document.querySelectorAll('[data-page]')){
@@ -590,6 +689,7 @@ function heardList(d){
    hint.textContent=title;box.append(hint,value);row.append(box);
   }
   row.append(icon(p.sym));
+  const pathBtn=document.createElement('button');pathBtn.textContent=T('Cesty');pathBtn.onclick=()=>{el('src18').value=p.call;for(const k of ['via','hop','tx','graph'])el(k+'18').value='';el('age18').value='86400';showPage('paths')};row.append(pathBtn);
   const call=document.createElement(mapped(p)?'a':'b');call.textContent=p.call;
   if(mapped(p)){call.href='https://www.openstreetmap.org/?mlat='+p.lat+'&mlon='+p.lon;call.target='_blank';call.rel='noreferrer'}
   cell(p.sym||L('Bez polohy','No position'),call);cell(L('Příjem','Reception')+' · RSSI',(p.direct?L('Přímo','Direct'):L('Přes digi','Via digi'))+' · '+(p.rfDbm?p.rfDbm+' dBm':'—'));
@@ -891,7 +991,7 @@ for(const btn of document.querySelectorAll('[data-op]'))btn.onclick=async()=>{
   if(!r.ok)throw Error();lastOp=btn;el('opResult').textContent=btn.textContent+L(' • požadavek přijat',' • request accepted');await refresh();
  }catch{lastOp=null;notice('opResult','Příkaz nepotvrzen. Ověř stav zařízení.','Command unconfirmed. Check device status.')}finally{btn.disabled=op==='resume'&&(!latest?.tx||!latest?.paused)}
 };
-const configKeys=['tncMode','baud','kport','ntp','ssid','call','host','port','backup','gap','limit','lat','lon','sym','comment','minutes','tmin'];
+const configKeys=['gps','gbaud','tncMode','baud','kport','ntp','ssid','call','host','port','backup','gap','limit','lat','lon','sym','comment','minutes','tmin'];
 function download(name,data){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 }
@@ -900,7 +1000,7 @@ el('saveLog').onclick=()=>download('qth-diagnostics.json',{state:latest,coverage
 el('restore').onchange=async e=>{
  try{
   const data=JSON.parse(await e.target.files[0].text());
-  data.tncMode??=0;data.baud??=115200;data.kport??=0;data.reconnect??=true;data.ntp??=latest.ntp;data.ramOnly??=latest.ramOnly;
+  data.gps??=0;data.gbaud??=9600;data.tncMode??=0;data.baud??=115200;data.kport??=0;data.reconnect??=true;data.ntp??=latest.ntp;data.ramOnly??=latest.ramOnly;
   if(data.tncMode===2){
    data.tncMode=1;data.baud=115200;data.kport=0;
    for(const k of ['tx','trf','auto_bc','direct','w1','w2','wide','down'])data[k]=false;
@@ -1040,6 +1140,9 @@ function dashboard17(d){
 
 function render(d){
  options16();render16(d);
+ el('gps18').textContent='GPS TX → GPIO'+d.pin18+' · GND · 3.3 V UART · RMC · '+(!d.gps?T('Vypnuto'):!d.uart18?'UART ERROR':d.fix18?[d.lat18.toFixed(5),d.lon18.toFixed(5),d.km18.toFixed(1)+' km/h',d.course18<0?'—':d.course18.toFixed(0)+'°'].join(' · '):'NO FIX');
+ el('help18').textContent=L('Tracker vyžaduje TX a platnou polohu. Nahrazuje pevný maják. Přímá cesta, interval dle rychlosti 60–1800 s, zatáčky od 30 s.','Tracker requires TX and a valid fix. Replaces the static beacon. Direct path, speed interval 60–1800 s, turns from 30 s.');
+ if(current==='paths'&&Date.now()>next18)load18();
  if(latest&&latest.boots!==d.boots){cov=null;statsView=daily17=null;nextCoverage=0}
  if(cov&&(Math.floor(d.uptime/3600)!==cov.hour||d.origin!==latest?.origin))nextCoverage=0;
  latest=d;clockStatus(d);bulletinView(d);
@@ -1069,7 +1172,7 @@ el('login').onsubmit=e=>{e.preventDefault();token=el('key').value.trim();nextPlo
 el('cfg').onsubmit=async e=>{
  e.preventDefault();clearTimeout(timer);
  const d=Object.fromEntries(new FormData(e.target));d.call=d.call.toUpperCase().trim();d.port=Number(d.port);for(const k of flags)d[k]=fields[k].checked;
- for(const k of ['tncMode','baud','kport','lat','lon','minutes','tmin','gap','limit'])d[k]=Number(d[k]);
+ for(const k of ['gps','gbaud','tncMode','baud','kport','lat','lon','minutes','tmin','gap','limit'])d[k]=Number(d[k]);
  if(d.tx&&!confirm(L('Povolit vysílání na RF s uvedenou značkou a nastavením?','Enable RF transmission with this callsign and settings?'))){refresh();return}
  try{const r=await fetch('/api',{method:'POST',headers:{'X-Key':token,'Content-Type':'application/json'},body:JSON.stringify(d)});
  if(!r.ok)throw Error();notice('msg','Uloženo. Po restartu se znovu připoj k Wi-Fi.','Saved. Reconnect to Wi-Fi after restart.');init=true;fields.pwd.value=fields.pass.value='';
@@ -1154,7 +1257,7 @@ for(const id of ['rings17','rays17','heat17','tracks17','osm17','edge17','qth17'
 
 function draw(d){
  dashboard17(d);
- latest=d;targets=[];
+ latest=d;targets=[];if(d.gps>=2)d={...d,loc:d.fix18,lat:d.lat18,lon:d.lon18};
  const pts=mapStations(d);if(d.loc)pts.unshift({call:d.call||'QTH',lat:d.lat,lon:d.lon,own:true,sym:d.sym});
  const center=el('qth17').checked&&d.loc;
  const zoom=el('zoom').checked&&pts.length;
