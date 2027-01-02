@@ -1,4 +1,4 @@
-# OK5TVR • ESP32-S3 KISS TNC 0.19
+# OK5TVR • ESP32-S3 KISS TNC 0.20
 
 APRS digipeater a iGate na ESP32-S3 pro Quansheng UV-K1 s Fusion a Baofeng UV-5R Mini s OpenUV. Komunikuje s KISS TNC. Webové rozhraní v češtině a angličtině ukazuje polohy stanic, přímý dosah a stav DIGI.
 
@@ -7,6 +7,14 @@ An ESP32-S3 APRS digipeater and iGate for Quansheng UV-K1 (Fusion) and Baofeng U
 [![Mapa slyšených stanic APRS a poslední příjem na OK5TVR-10 / APRS station map and recent packets](docs/screenshots/map.webp)](docs/screenshots/map.webp)
 
 [Galerie webového rozhraní / Web interface gallery](docs/screenshots/README.md)
+
+## 0.20 • Evropa / Europe
+
+**CS** Na Mapě zaškrtni Evropu pro přehled kontinentu. V nabídce Cesty zvol ČR, Evropu nebo Přizpůsobit trase. Mapu přibliž kolečkem, dvojklikem, tlačítky +/− nebo dvěma prsty. Posunuj tažením. Na klávesnici používej šipky, +/− a 0. Ruční pohled vydrží automatické obnovení dat. Výběr jiného paketu či změna filtrů přizpůsobí mapu novému výběru. Hranice a měřítko jsou orientační, při velkém přiblížení se přesnost nezvyšuje.
+
+**EN** Select Europe on the station map for a continental overview. In Paths, choose CZ, Europe or Fit route. Zoom with the wheel, double click, +/− or pinch. Drag to pan. Keyboard controls are arrows, +/− and 0. The viewport survives automatic refresh and resets for a new packet or filter. Boundaries and scale are approximate.
+
+Offline borders use [Natural Earth 1:50m Admin 0 Countries](https://www.naturalearthdata.com/downloads/50m-cultural-vectors/50m-admin-0-countries-2/) (public domain) with the existing Czech 1:10m outline. The European subset includes Cyprus and neighboring territory, with eastern and southern limits at 70° E and 32° N. See [scripts/europe.py](scripts/europe.py) to regenerate the embedded euData20 string.
 
 ## 0.19 • APRS Remote Control
 
