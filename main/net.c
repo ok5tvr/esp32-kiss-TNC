@@ -39,6 +39,7 @@ typedef struct {
     _Alignas(8) int gps,gbaud;
     _Alignas(8) int rgb;
     _Alignas(8) int brightness;
+    _Alignas(8) int gpath;
 } Config;
 static Config cfg={.brightness=8,.gbaud=9600,.tnc={.baud=115200,.reconnect=true},.ntp="pool.ntp.org",.gap=1200,.limit=20,.host="rotate.aprs2.net",.minutes=30,.tmin=30,.sym="/#",.port=14580};
 const Link *link_config16(void){return &cfg.tnc;}
@@ -105,7 +106,7 @@ static bool write_all(int fd,const char *s){
 }
 static void session(int fd){
     char buf[256],line[520];
-    snprintf(buf,sizeof buf,"user %s pass %s vers OK5TVR 0.18.3\r\n",cfg.call,cfg.pass);
+    snprintf(buf,sizeof buf,"user %s pass %s vers OK5TVR 0.18.4\r\n",cfg.call,cfg.pass);
     status="Přihlášení";
     if(!write_all(fd,buf))return;
     unsigned start=now(),last=start,ping=start,k=0;
@@ -192,6 +193,11 @@ static bool tracker_config(cJSON *j,Config *c){
     double baud=cJSON_GetNumberValue(cJSON_GetObjectItem(j,"gbaud"));
     if(!(gps>=0&&gps<=3&&gps==floor(gps))||
        !(baud==4800||baud==9600||baud==38400||baud==115200))return false;
+    if(cJSON_HasObjectItem(j,"gpath")){
+        double path=cJSON_GetNumberValue(cJSON_GetObjectItem(j,"gpath"));
+        if(!(path>=0&&path<=3&&path==floor(path)))return false;
+        c->gpath=(int)path;
+    }
     c->gps=gps;c->gbaud=baud;
     if(gps>=2){
         c->auto_bc=false;
@@ -200,7 +206,7 @@ static bool tracker_config(cJSON *j,Config *c){
     return true;
 }
 static esp_err_t save_config(httpd_req_t *r,const Config *next){
-    if(nvs_set_blob(nv,"cfg182",next,sizeof *next)!=ESP_OK||nvs_commit(nv)!=ESP_OK)
+    if(nvs_set_blob(nv,"cfg184",next,sizeof *next)!=ESP_OK||nvs_commit(nv)!=ESP_OK)
         return httpd_resp_send_500(r);
     httpd_resp_sendstr(r,"OK");vTaskDelay(pdMS_TO_TICKS(700));esp_restart();
     return ESP_OK;
@@ -426,12 +432,14 @@ void network_start(void){
     remote_init();
     size_t n=sizeof cfg;
     Config saved={0};
-    if((nvs_get_blob(nv,"cfg182",&saved,&n)==ESP_OK&&n==sizeof saved)||
+    if((nvs_get_blob(nv,"cfg184",&saved,&n)==ESP_OK&&n==sizeof saved)||
+       ((n=sizeof saved,nvs_get_blob(nv,"cfg182",&saved,&n)==ESP_OK)&&n==offsetof(Config,gpath))||
        ((n=sizeof saved,nvs_get_blob(nv,"cfg181",&saved,&n)==ESP_OK)&&n==offsetof(Config,brightness))||
        ((n=sizeof saved,nvs_get_blob(nv,"cfg18",&saved,&n)==ESP_OK)&&n==offsetof(Config,rgb))||
        ((n=sizeof saved,nvs_get_blob(nv,"cfg16",&saved,&n)==ESP_OK)&&n==offsetof(Config,gps))){
         if(n==offsetof(Config,gps)){saved.gps=0;saved.gbaud=9600;}
-        if(n!=sizeof saved||!valid_brightness(saved.brightness))saved.brightness=8;
+        if(n!=sizeof saved||saved.gpath<0||saved.gpath>3)saved.gpath=0;
+        if(n<offsetof(Config,gpath)||!valid_brightness(saved.brightness))saved.brightness=8;
         if(n<offsetof(Config,brightness)||(saved.rgb!=48&&saved.rgb!=38))saved.rgb=0;
 #ifdef OK5TVR_OTG_BOARD
         saved.rgb=0;

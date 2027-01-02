@@ -6,6 +6,7 @@
 #define RX18 4
 #endif
 static Fix18 gps18;
+static Gga18 extra18;
 static bool running18;
 static Fix18 fix18(void){
     xSemaphoreTake(lock,portMAX_DELAY);
@@ -17,6 +18,7 @@ static void gps_task18(void *unused){
     char s[120],buf[128];
     unsigned n=0;
     Fix18 f={0};
+    Gga18 g={0};
     for(;;){
         int len=uart_read_bytes(UART_NUM_1,buf,sizeof buf,pdMS_TO_TICKS(200));
         for(int i=0;i<len;i++){
@@ -24,7 +26,11 @@ static void gps_task18(void *unused){
             if(c=='$')n=0;
             if(c=='\r'||c=='\n'){
                 s[n]=0;n=0;
-                if(rmc18(s,now(),&f)){
+                if(strlen(s)>=6&&!strncmp(s+3,"GGA",3)){
+                    if(gga18(s,now(),&g)){
+                        xSemaphoreTake(lock,portMAX_DELAY);extra18=g;xSemaphoreGive(lock);
+                    }
+                }else if(rmc18(s,now(),&f)){
                     xSemaphoreTake(lock,portMAX_DELAY);gps18=f;xSemaphoreGive(lock);
                 }
             }else if(n<sizeof s-1)s[n++]=c;
@@ -56,10 +62,19 @@ static bool track18(bool manual){
     beacon_info(info,sizeof info,f.lat,f.lon,cfg.sym,ext);
     Job j={.priority=Q_BCN,.rxid=f.stamp,.key=(unsigned)lround((f.course+1)*100)};
     retry=t+16;
-    return originate(&j.tx,cfg.call,info)&&submit(&j,"GPS");
+    return originate_path(&j.tx,cfg.call,info,cfg.gpath)&&submit(&j,"GPS");
 }
 static void gps_status18(cJSON *j){
     Fix18 f=fix18();
+    xSemaphoreTake(lock,portMAX_DELAY);
+    Gga18 g=extra18;
+    xSemaphoreGive(lock);
+    unsigned t=now();
+    if(recent_gga18(g,t)){
+        if(g.sats>=0)cJSON_AddNumberToObject(j,"sat18",g.sats);
+        if(fresh18(f,t)&&isfinite(g.altitude))cJSON_AddNumberToObject(j,"alt18",g.altitude);
+    }
+    cJSON_AddNumberToObject(j,"gpath",cfg.gpath);
     cJSON_AddNumberToObject(j,"gps",cfg.gps);
     cJSON_AddNumberToObject(j,"gbaud",cfg.gbaud);
     cJSON_AddNumberToObject(j,"pin18",RX18);

@@ -18,11 +18,20 @@ static void put_addr(uint8_t *p,const char *s,unsigned flags){
     for(unsigned i=0;i<6;i++)p[i]=(i<len?s[i]:' ')<<1;
     p[6]=96|flags|(dash?atoi(dash+1)<<1:0);
 }
-static bool originate(Tx *t,const char *call,const char *info){
-    uint8_t p[272];
+// Bits 0 and 1 select WIDE1-1 and WIDE2-1 in that order.
+static bool originate_path(Tx *t,const char *call,const char *info,unsigned path){
+    uint8_t p[286];
+    if(path>3)return false;
     if(!address(call)||!info[0]||strlen(info)>256||strpbrk(info,"\r\n"))return false;
-    put_addr(p,"APRS",128);put_addr(p+7,call,1);p[14]=3;p[15]=240;
-    memcpy(p+16,info,strlen(info));return encode(t,p,16+strlen(info));
+    put_addr(p,"APRS",128);put_addr(p+7,call,!path);
+    size_t i=14;
+    if(path&1){put_addr(p+i,"WIDE1-1",!(path&2));i+=7;}
+    if(path&2){put_addr(p+i,"WIDE2-1",1);i+=7;}
+    p[i++]=3;p[i++]=240;
+    memcpy(p+i,info,strlen(info));return encode(t,p,i+strlen(info));
+}
+static bool originate(Tx *t,const char *call,const char *info){
+    return originate_path(t,call,info,0);
 }
 #include "digi.h"
 static bool position(const char *s,double *lat,double *lon){

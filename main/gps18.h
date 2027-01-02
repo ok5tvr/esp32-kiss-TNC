@@ -18,18 +18,44 @@ static inline bool degrees18(char *s,char *h,const char *pair,double *out){
     *out=(d+m/60)*(*h==pair[0]?1:-1);
     return m<60&&fabs(*out)<=(pair[0]=='N'?90:180);
 }
-// Accept only checksum-verified RMC. Repeated UTC cannot keep a stale fix alive.
-static inline bool rmc18(char *s,unsigned t,Fix18 *f){
+static inline unsigned fields18(char *s,char **a){
     char *end=strchr(s,'*');
     if(*s!='$'||!end||strlen(end)!=3||strspn(end+1,"0123456789abcdefABCDEF")!=2)return false;
     unsigned sum=0;
     for(char *p=s+1;p<end;p++)sum^=(unsigned char)*p;
     if(sum!=strtoul(end+1,NULL,16))return false;
     *end=0;
-    char *a[15]={s};
+    a[0]=s;
     unsigned n=1;
     for(char *p=s;*p&&n<15;p++)if(*p==','){*p=0;a[n++]=p+1;}
-    if(strlen(s)!=6||strcmp(s+3,"RMC"))return false;
+    return strlen(s)==6?n:0;
+}
+typedef struct {unsigned stamp,utc;int sats;double altitude;} Gga18;
+static inline bool gga18(char *s,unsigned t,Gga18 *g){
+    char *a[15];
+    unsigned n=fields18(s,a);
+    if(!n||strcmp(s+3,"GGA"))return false;
+    double utc;
+    if(n<11||!decimal18(a[1],&utc)||strcspn(a[1],".")!=6||utc>=240000||
+       (int)utc%100>=60||(int)utc/100%100>=60){
+        g->stamp=0;return true;
+    }
+    unsigned sec=(unsigned)utc+1;
+    if(sec==g->utc)return false;
+    *g=(Gga18){.stamp=t+1,.utc=sec,.sats=-1,.altitude=NAN};
+    if(*a[7]&&strlen(a[7])<=2&&strspn(a[7],"0123456789")==strlen(a[7]))g->sats=atoi(a[7]);
+    double alt;
+    bool neg=*a[9]=='-';
+    if(strlen(a[6])==1&&strchr("12345",*a[6])&&!strcmp(a[10],"M")&&
+       decimal18(a[9]+neg,&alt)&&alt<100000)g->altitude=neg?-alt:alt;
+    return true;
+}
+static inline bool recent_gga18(Gga18 g,unsigned t){return g.stamp&&t+1-g.stamp<6;}
+// Accept only checksum-verified RMC. Repeated UTC cannot keep a stale fix alive.
+static inline bool rmc18(char *s,unsigned t,Fix18 *f){
+    char *a[15];
+    unsigned n=fields18(s,a);
+    if(!n||strcmp(s+3,"RMC"))return false;
     Fix18 v={.course=-1};
     double utc;
     if(n<10||strcmp(a[2],"A")||(n>12&&!strcmp(a[12],"N"))||

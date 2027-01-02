@@ -4,6 +4,19 @@
 int main(void){
     Tx t;
     unsigned key;
+    for(unsigned path=0;path<4;path++){
+        assert(originate_path(&t,"OK5TVR-9","!test",path));
+        unsigned i=16;
+        assert((t.data[15]&1)==!path);
+        if(path&1){
+            assert(ax_equal(t.data+i,"WIDE1-1")&&t.data[i+6]==(path==3?98:99));i+=7;
+        }
+        if(path&2){
+            assert(ax_equal(t.data+i,"WIDE2-1")&&t.data[i+6]==99);i+=7;
+        }
+        assert(t.data[i]==3&&t.data[i+1]==240&&!memcmp(t.data+i+2,"!test",5));
+    }
+    assert(!originate_path(&t,"OK5TVR-9","!test",4));
     assert(originate(&t,"OK5TVR-10",":OK1ABC   :Test"));
     assert(t.data[0]==192&&t.data[1]==0&&t.data[t.len-1]==192);
     assert(!originate(&t,"INVALID","x"));
