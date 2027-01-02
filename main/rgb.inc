@@ -45,7 +45,7 @@ static void rgb_init(void){
     if(!cfg.rgb)return;
     rmt_tx_channel_config_t c={.gpio_num=cfg.rgb,.clk_src=RMT_CLK_SRC_DEFAULT,
         .resolution_hz=10000000,.mem_block_symbols=64,.trans_queue_depth=1};
-    rmt_copy_encoder_config_t copy={0};
+    rmt_copy_encoder_config_t copy={};
     if(rmt_new_tx_channel(&c,&rgb_chan)!=ESP_OK)return;
     if(rmt_new_copy_encoder(&copy,&rgb_encoder)==ESP_OK){
         if(rmt_enable(rgb_chan)==ESP_OK){
