@@ -72,6 +72,12 @@ const checkMap20=()=>{
  if(stationMode!=='fit')throw Error('keyboard');
  commands22([['OK5TVR-7','OK5TVR-10','RF','DX','TNC','DX NA',1]],'OK5TVR-10');
  if(!el('cmdTable').textContent.includes('DX NA')||el('cmdTable').rows.length!==2)throw Error('command trace');
+ const obj={name:'TEST',lat:49.75,lon:13.5,sym:'/r',auto:true,minutes:30,note:'Test',channels:1};
+ fillObjects([obj,obj,obj,obj],-1);
+ const editor=el('objectCards').firstElementChild;
+ if(el('objectCards').children.length!==4||!editor.elements.rf.checked||editor.elements.is.checked)throw Error('objects');
+ editor.elements.note.value='changed';editor.oninput();fillObjects([obj,obj,obj,obj],-1);
+ if(editor.elements.note.value!=='changed'||!editor.querySelectorAll('button')[1].disabled)throw Error('object draft');
  document.body.dataset.maptest='pass'
 };
 checkMap20()

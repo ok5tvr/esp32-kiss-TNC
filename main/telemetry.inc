@@ -13,6 +13,7 @@ static bool tele_send(bool rf,const char *s){
     return xQueueSend(queue,&f,0)==pdTRUE;
 }
 
+static void tick22(void);
 static void telemetry_task(void *arg){
     init_sensors();
     unsigned read_at=0,plot_at=0;
@@ -20,6 +21,7 @@ static void telemetry_task(void *arg){
     while(1){
         vTaskDelay(pdMS_TO_TICKS(1000));
         beat_tele=now();
+        if(!updating)tick22();
         if(!updating)archive_poll();
         if(updating)continue;
         unsigned ts=now();

@@ -74,6 +74,8 @@ static void record(const char *label,const char *s){
 #include "remote.inc"
 #include "metrics.inc"
 #include "telemetry.inc"
+static bool field(cJSON *,const char *,char *,size_t,bool);
+#include "objects.inc"
 #include "rc19.inc"
 void radio_frame(const uint8_t *p,size_t n,bool test,int dbm){
     static struct {unsigned hash,at;} seen[48];
@@ -108,7 +110,7 @@ static bool write_all(int fd,const char *s){
 }
 static void session(int fd){
     char buf[256],line[520];
-    snprintf(buf,sizeof buf,"user %s pass %s vers OK5TVR 0.21.1\r\n",cfg.call,cfg.pass);
+    snprintf(buf,sizeof buf,"user %s pass %s vers OK5TVR 0.22\r\n",cfg.call,cfg.pass);
     status="Přihlášení";
     if(!write_all(fd,buf))return;
     unsigned start=now(),last=start,ping=start,k=0;
@@ -294,6 +296,7 @@ static esp_err_t api(httpd_req_t *r){
         cJSON *j=cJSON_Parse(b);
         if(!strcmp(r->uri,"/control")){
             const char *op=cJSON_GetStringValue(cJSON_GetObjectItem(j,"op"));
+            if(op&&!strcmp(op,"objects")){esp_err_t e=web22(r,j);cJSON_Delete(j);return e;}
             if(op&&!strcmp(op,"rc19")){esp_err_t e=web19(r,j);cJSON_Delete(j);return e;}
             if(op&&!strcmp(op,"tracker")){
                 bool ok=tracker_config(j,&next)&&(cfg.tx||cJSON_GetNumberValue(cJSON_GetObjectItem(j,"gps"))<2);
@@ -497,6 +500,7 @@ void network_start(void){
     }
     ESP_ERROR_CHECK(esp_wifi_start());
     init19();
+    init22();
     httpd_config_t h=HTTPD_DEFAULT_CONFIG();h.max_uri_handlers=10;h.stack_size=12288;h.max_open_sockets=4;h.lru_purge_enable=true;
     httpd_handle_t http;
     ESP_ERROR_CHECK(httpd_start(&http,&h));

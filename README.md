@@ -1,4 +1,4 @@
-# OK5TVR • ESP32-S3 KISS TNC 0.21.1
+# OK5TVR • ESP32-S3 KISS TNC 0.22
 
 APRS digipeater a iGate na ESP32-S3 pro Quansheng UV-K1 s Fusion a Baofeng UV-5R Mini s OpenUV. Komunikuje s KISS TNC. Webové rozhraní v češtině a angličtině ukazuje polohy stanic, přímý dosah a stav DIGI.
 
@@ -7,6 +7,14 @@ An ESP32-S3 APRS digipeater and iGate for Quansheng UV-K1 (Fusion) and Baofeng U
 [![Mapa slyšených stanic APRS a poslední příjem na OK5TVR-10 / APRS station map and recent packets](docs/screenshots/map.webp)](docs/screenshots/map.webp)
 
 [Galerie webového rozhraní / Web interface gallery](docs/screenshots/README.md)
+
+## 0.22 • Objekty APRS / APRS objects
+
+V záložce **Objekty** jsou čtyři nezávislé pozice. Pro převaděč zadej jedinečný název (1–9 znaků ASCII), symbol `/r`, skutečné souřadnice ve stupních a komentář (max. 43 znaků ASCII). Zvol RF, APRS-IS nebo obojí. Po uložení použij **Odeslat nyní** nebo zapni automatiku na 10–1440 minut. První automatická relace následuje za 60–150 s po změně či restartu. Do flash se ukládá jen změněné nastavení.
+
+RF vyžaduje povolené TX a připojené TNC, vysílá přímo bez WIDE. APRS-IS vyžaduje aktivní iGate a ověřené spojení. Statické objekty používají čas `111111z` a fungují bez NTP. Před změnou názvu nebo kanálů použij **Stáhnout z mapy**. Automatika se vypne a ESP jednou zkusí odeslat zrušení. Pokud některý kanál chybí, po obnově spojení stažení zopakuj. Zařazení do fronty nepotvrzuje doručení.
+
+**Objects** stores four independent static APRS objects. Set a unique ASCII name (1–9 characters), symbol (repeater `/r`), decimal coordinates and an ASCII comment (up to 43 characters). Save and send manually or schedule every 10–1440 minutes. First automatic send is staggered 60–150 seconds after changes or reboot. RF is direct and requires TX and TNC. APRS-IS requires a verified active iGate. Before renaming or changing channels, withdraw the object. This disables scheduling and tries each selected channel once. Retry after an outage. Queue acceptance does not confirm delivery.
 
 ## 0.21.1 • Přijaté příkazy / Received commands
 

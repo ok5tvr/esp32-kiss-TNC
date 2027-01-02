@@ -1,8 +1,14 @@
+#include "main/objects.h"
 #include "main/tx.h"
 #include "main/motion.h"
 #include <assert.h>
 int main(void){
     Tx t;
+    Object22 obj={.name="TEST",.sym="/r",.lat=49.75,.lon=13.5,.note="Test",.minutes=30,.channels=1};
+    char line22[100];assert(valid22(&obj));packet22(line22,&obj,false);
+    assert(!strcmp(line22,";TEST     *111111z4945.00N/01330.00ErTest"));
+    assert(originate(&t,"OK5TVR-10",line22));packet22(line22,&obj,true);assert(line22[10]==95);
+    obj.lon=181;assert(!valid22(&obj));
     unsigned key;
     for(unsigned path=0;path<4;path++){
         assert(originate_path(&t,"OK5TVR-9","!test",path));
