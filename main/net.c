@@ -74,6 +74,7 @@ static void record(const char *label,const char *s){
 #include "remote.inc"
 #include "metrics.inc"
 #include "telemetry.inc"
+#include "rc19.inc"
 void radio_frame(const uint8_t *p,size_t n,bool test,int dbm){
     static struct {unsigned hash,at;} seen[48];
     static unsigned cursor;
@@ -82,6 +83,7 @@ void radio_frame(const uint8_t *p,size_t n,bool test,int dbm){
     last_rx=now()+1;
     unsigned id=observe18(p,n,dbm);
     if(id)rgb_signal(RGB_RX);
+    if(id&&rf19(p,n))return;
     digi_receive(p,n,id);
     observe_rf(p,n);
     Frame f={.at=now()};
@@ -93,7 +95,7 @@ void radio_frame(const uint8_t *p,size_t n,bool test,int dbm){
     accepted_rf++;
     track_source(f.line);
     record("RX",f.line);
-    if(cfg.enabled&&(!online||!xQueueSend(queue,&f,0)))dropped++;
+    if(igate19()&&(!online||!xQueueSend(queue,&f,0)))dropped++;
 }
 static bool write_all(int fd,const char *s){
     size_t left=strlen(s);
@@ -106,7 +108,7 @@ static bool write_all(int fd,const char *s){
 }
 static void session(int fd){
     char buf[256],line[520];
-    snprintf(buf,sizeof buf,"user %s pass %s vers OK5TVR 0.18.4\r\n",cfg.call,cfg.pass);
+    snprintf(buf,sizeof buf,"user %s pass %s vers OK5TVR 0.19\r\n",cfg.call,cfg.pass);
     status="Přihlášení";
     if(!write_all(fd,buf))return;
     unsigned start=now(),last=start,ping=start,k=0;
@@ -136,6 +138,7 @@ static void session(int fd){
         }
         Frame f;
         if(online&&xQueueReceive(queue,&f,pdMS_TO_TICKS(150))){
+            if(!igate19()&&!f.local19){dropped++;continue;}
             if(now()-f.at>8){dropped++;continue;}
             if(!write_all(fd,f.line)){dropped++;return;}
             sent++;record("IS",f.line);
@@ -290,6 +293,7 @@ static esp_err_t api(httpd_req_t *r){
         cJSON *j=cJSON_Parse(b);
         if(!strcmp(r->uri,"/control")){
             const char *op=cJSON_GetStringValue(cJSON_GetObjectItem(j,"op"));
+            if(op&&!strcmp(op,"rc19")){esp_err_t e=web19(r,j);cJSON_Delete(j);return e;}
             if(op&&!strcmp(op,"tracker")){
                 bool ok=tracker_config(j,&next)&&(cfg.tx||cJSON_GetNumberValue(cJSON_GetObjectItem(j,"gps"))<2);
                 if(ok&&next.gps==3){
@@ -491,6 +495,7 @@ void network_start(void){
         ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA,&sta));ready=true;
     }
     ESP_ERROR_CHECK(esp_wifi_start());
+    init19();
     httpd_config_t h=HTTPD_DEFAULT_CONFIG();h.max_uri_handlers=10;h.stack_size=12288;h.max_open_sockets=4;h.lru_purge_enable=true;
     httpd_handle_t http;
     ESP_ERROR_CHECK(httpd_start(&http,&h));

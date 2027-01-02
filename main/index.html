@@ -127,13 +127,30 @@ pre,#preview{padding:14px;background:#f4f7f8;color:#26454c;white-space:pre-wrap;
 @media(max-width:680px){.pair17{grid-template-columns:1fr}#trackCards,#live17,#rx17,#eff17{grid-template-columns:1fr 1fr}#view-home article{padding:10px}.pair17 section{min-width:0}}
 #trackCards article{padding:14px;background:white;border:1px solid var(--line);border-radius:12px}
 #trackCards strong{display:block;font-size:18px;margin-top:6px;overflow-wrap:anywhere}
+#view-rc section{margin-bottom:16px}
+#view-rc .grid{grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+#view-rc button{margin:3px 0}
+#rcLog{white-space:pre-wrap;overflow-wrap:anywhere}
+#rcSheet{display:none}
+@media print{
+ body.rcPrint>*:not(#rcSheet){display:none!important}
+ body.rcPrint{background:white!important;margin:0;padding:0}
+ body.rcPrint #rcSheet{display:block;color:black;font:11pt monospace}
+ #rcSheet .slip{width:178mm;box-sizing:border-box;padding:4mm;border:0.3mm solid black;break-inside:avoid}
+ #rcSheet .slip b{display:block;font:700 12pt sans-serif;margin-bottom:3mm}
+ #rcSheet .codes{display:grid;grid-template-columns:repeat(4,1fr);gap:2mm}
+ #rcSheet .codes span{white-space:pre}
+ #rcSheet.compact .slip{display:inline-block;vertical-align:top;width:85mm;height:54mm;padding:2mm;margin:1mm;font:7.8pt/1.35 monospace}
+ #rcSheet.compact .slip b{font-size:8pt;margin-bottom:1mm}
+ #rcSheet.compact .codes{grid-template-columns:repeat(3,1fr);gap:0}
+}
 </style>
 <body>
 <header><div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a2 2 0 1 1 0 4 2 2 0 0 1 0-4M7.8 5a6.5 6.5 0 0 0 0 10M16.2 5a6.5 6.5 0 0 1 0 10M5 2a10 10 0 0 0 0 16M19 2a10 10 0 0 1 0 16M12 12l-3 10m3-10 3 10"/></svg><div><strong id="identity">OK5TVR</strong><small>APRS DIGI · KISS</small></div></div>
 <div id="health" hidden><span>TNC <b id="usb"></b></span><span>Wi-Fi <b id="ip"></b></span><span>APRS-IS <b id="is"></b></span><button id="air" data-link="service"></button></div>
 <div class="langs"><button id="cs" lang="cs">CS</button><button id="en" lang="en">EN</button></div></header>
 <p id="msg" role="status"></p>
-<section id="auth"><div class="sign"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a2 2 0 1 1 0 4 2 2 0 0 1 0-4M7.8 5a6.5 6.5 0 0 0 0 10M16.2 5a6.5 6.5 0 0 1 0 10M5 2a10 10 0 0 0 0 16M19 2a10 10 0 0 1 0 16M12 12l-3 10m3-10 3 10"/></svg></div><h1>Přihlášení ke stanici</h1><form id="login"><label>Klíč ze sériového monitoru<input required type="password" id="key" autocomplete="current-password"></label><button>Přihlásit se</button></form><small>ESP32-S3 · KISS · v0.18.4</small></section>
+<section id="auth"><div class="sign"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a2 2 0 1 1 0 4 2 2 0 0 1 0-4M7.8 5a6.5 6.5 0 0 0 0 10M16.2 5a6.5 6.5 0 0 1 0 10M5 2a10 10 0 0 0 0 16M19 2a10 10 0 0 1 0 16M12 12l-3 10m3-10 3 10"/></svg></div><h1>Přihlášení ke stanici</h1><form id="login"><label>Klíč ze sériového monitoru<input required type="password" id="key" autocomplete="current-password"></label><button>Přihlásit se</button></form><small>ESP32-S3 · KISS · v0.19</small></section>
 <main hidden id="dash">
 <nav><button data-page="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 3h7v10H3zM14 3h7v6h-7zM3 17h7v4H3zM14 13h7v8h-7z"/></svg>Přehled</button><button data-page="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15M15 6v15"/></svg>Mapa</button>
 <button data-page="tracker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 21 3l-8 18-2-8z"/></svg>Tracker</button>
@@ -144,9 +161,10 @@ pre,#preview{padding:14px;background:#f4f7f8;color:#26454c;white-space:pre-wrap;
 <button data-page="range"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12l8-8M12 12h.1"/></svg>Pokrytí</button>
 <button data-page="telemetry"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 13h5l3-9 4 16 3-10 2 3h3"/></svg>Telemetrie</button>
 <button data-page="monitor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v16H3zM7 9l3 3-3 3m6 0h4"/></svg>Monitor</button>
+<button data-page="rc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v4"/></svg>Ovládání</button>
 <button data-page="service"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 7a6 6 0 0 1-8 7l-7 7-3-3 7-7a6 6 0 0 1 7-8l-4 4 4 4 4-4z"/></svg>Servis</button>
 <button data-page="config"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h4m4 0h8M4 12h10m4 0h2M4 18h4m4 0h8M8 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M14 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M8 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg>Nastavení</button>
-<small>v0.18.4</small></nav>
+<small>v0.19</small></nav>
 <div class="workspace">
 <div class="page" id="view-home" hidden>
 <div class="row heading"><h2>Přehled stanice</h2><span id="homeState"></span></div>
@@ -241,6 +259,32 @@ pre,#preview{padding:14px;background:#f4f7f8;color:#26454c;white-space:pre-wrap;
 <div class="grid" id="cards"></div>
 <section><div class="row"><strong>Provoz stanice</strong><small>Posledních 12 událostí • sekundy od startu</small></div><pre id="log"></pre></section>
 </div>
+<div class="page" id="view-rc" hidden>
+<div class="row heading"><h2>Dálkové ovládání APRS</h2><strong id="rcState"></strong></div>
+<section>
+<p id="rcSummary"></p>
+<form id="rcForm">
+<div class="grid">
+<label><input type="checkbox" id="rcRF"> RF</label>
+<label><input type="checkbox" id="rcIS"> APRS-IS</label>
+<label><input type="checkbox" id="rcPublic"> Veřejné dotazy</label>
+</div>
+<p><label>Správci včetně SSID (nejvýše 5)<input id="rcOps" maxlength="60" placeholder="OK5TVR-7, OK5TVR-9"></label></p>
+<h3>Informační dotazy</h3><div class="grid" id="rcInfo"></div>
+<h3>Příkazy s jednorázovým heslem</h3><div class="grid" id="rcActions"></div>
+<p id="rcHint"></p>
+<button id="rcSave">Uložit oprávnění</button>
+<button type="button" id="rcLocal">Obnovit místní režim</button>
+</form>
+<p id="rcMsg" role="status"></p>
+</section>
+<section>
+<div class="row"><h3>Autorizační karta</h3><strong id="rcLeft"></strong></div>
+<p id="rcWarning"></p>
+<button id="rcNew">Vytvořit novou kartu</button> <button id="rcRevoke">Zneplatnit kartu</button>
+<div id="rcTools" hidden><p><button id="rcA4">Tisk A4</button> <button id="rcSmall">Tisk do peněženky</button> <button id="rcHide">Skrýt hesla</button></p></div>
+</section>
+<section><h3>Historie od startu</h3><pre id="rcLog"></pre></section></div>
 <div class="page" id="view-service" hidden>
 <section id="remote">
 <div class="row"><h3>Vzdálené QTH</h3><b id="qstate"></b></div>
@@ -341,7 +385,7 @@ pre,#preview{padding:14px;background:#f4f7f8;color:#26454c;white-space:pre-wrap;
 </div>
 </div></main>
 <script>
-const labels={"Cesta trackeru":"Tracker path","Přímo":"Direct","Uložit a restartovat":"Save and restart","Jas LED":"LED brightness","Cesty paketů": "Packet paths", "Zdroj": "Source", "Použité DIGI": "Used DIGI", "Hopy": "Hops", "Období": "Period", "Výběr": "Filter", "Vybraný paket": "Selected packet", "Topologie": "Topology", "Alternativní trasy a sousedé": "Alternative routes and neighbors", "Obnovit": "Refresh", "Polohy DIGI": "DIGI positions", "Uložit polohu": "Save location", "Smazat polohu": "Delete location", "Vypnuto": "Off", "Pouze příjem GPS": "GPS monitor only", "Pevný interval majáku": "Fixed beacon interval", "Cesty": "Paths",
+const labels={"Ovládání": "Remote", "Dálkové ovládání APRS": "APRS remote control", "Veřejné dotazy": "Public queries", "Správci včetně SSID (nejvýše 5)": "Operators including SSID (up to 5)", "Informační dotazy": "Information queries", "Příkazy s jednorázovým heslem": "One-time password commands", "Uložit oprávnění": "Save permissions", "Obnovit místní režim": "Restore local mode", "Autorizační karta": "Authorization card", "Vytvořit novou kartu": "Generate new card", "Zneplatnit kartu": "Revoke card", "Tisk A4": "Print A4", "Tisk do peněženky": "Print wallet cards", "Skrýt hesla": "Hide codes", "Historie od startu": "History since boot","Cesta trackeru":"Tracker path","Přímo":"Direct","Uložit a restartovat":"Save and restart","Jas LED":"LED brightness","Cesty paketů": "Packet paths", "Zdroj": "Source", "Použité DIGI": "Used DIGI", "Hopy": "Hops", "Období": "Period", "Výběr": "Filter", "Vybraný paket": "Selected packet", "Topologie": "Topology", "Alternativní trasy a sousedé": "Alternative routes and neighbors", "Obnovit": "Refresh", "Polohy DIGI": "DIGI positions", "Uložit polohu": "Save location", "Smazat polohu": "Delete location", "Vypnuto": "Off", "Pouze příjem GPS": "GPS monitor only", "Pevný interval majáku": "Fixed beacon interval", "Cesty": "Paths",
 
  "Přehled":"Dashboard","Přehled stanice":"Station dashboard","Posledních 24 hodin":"Last 24 hours",
  "Posledních 10 paketů z rádia":"Last 10 RF packets","Střed na QTH":"Center on QTH","Kruhy":"Range rings","Spojnice":"Direct links","Dosah po 10°":"Range by 10° sector",
@@ -606,6 +650,7 @@ for(const id of ['save18','del18'])el(id).onclick=async()=>{
 };
 
 function showPage(k){
+ if(k!=='rc')wipe19();else{rcLoaded=false;rc19()}
  current=k;if(k==='paths')load18();
  if(latest)bulletinView(latest);
  for(const p of document.querySelectorAll('.page'))p.hidden=p.id!=='view-'+k;
@@ -1156,6 +1201,75 @@ function dashboard17(d){
  el('events17').textContent=(d.events||[]).map(([age,i,dur])=>ago(age)+'   '+(i===12?'Boot · '+dur:i===13?'TNC ERR':i>=14?'Internet '+(i===15?'OK':'ERR'):names[i>>1]+' '+(i%2?'ON':'OFF')+(dur?' · '+elapsed(dur):''))).join('\n');
 }
 
+const rcNames=['STATUS','STATS','TEMP','UPTIME','DX','HEARD','GPS','VER','HELP','DIGI OFF','DIGI ON','IGATE OFF','IGATE ON','DOWN OFF','MODE FILL','MODE WIDE','BEACON','TELEMETRY','USBRESET','REBOOT'];
+const rcChecks=rcNames.map((name,i)=>{
+ const box=document.createElement('input'),label=document.createElement('label');
+ box.type='checkbox';label.append(box,' '+name);el(i<9?'rcInfo':'rcActions').append(label);return box
+});
+let rcLoaded=false,rcBusy=false,rcNext=0,rcPins='',rcTitle='',rcExpiry;
+const rcSheet=document.createElement('div');rcSheet.id='rcSheet';document.body.append(rcSheet);
+function wipe19(){
+ rcPins='';rcTitle='';clearTimeout(rcExpiry);el('rcTools').hidden=true;
+ rcSheet.replaceChildren();document.body.classList.remove('rcPrint')
+}
+function print19(compact){
+ if(!rcPins)return;
+ rcSheet.replaceChildren();rcSheet.className=compact?'compact':'';
+ const step=compact?25:100;
+ for(let first=0;first<100;first+=step){
+  const slip=document.createElement('div'),title=document.createElement('b'),codes=document.createElement('div');
+  slip.className='slip';codes.className='codes';title.textContent=rcTitle+'   '+(first+1)+'–'+(first+step);
+  for(let i=first;i<first+step;i++){
+   const cell=document.createElement('span');
+   cell.textContent=String(i+1).padStart(3,' ')+' '+rcPins.slice(i*8,i*8+8);codes.append(cell)
+  }
+  slip.append(title,codes);rcSheet.append(slip)
+ }
+ document.body.classList.add('rcPrint');window.print()
+}
+window.addEventListener('afterprint',()=>{document.body.classList.remove('rcPrint');rcSheet.replaceChildren()});
+window.addEventListener('pagehide',wipe19);
+function hint19(){
+ el('rcHint').textContent=L('Povol RF TX v Nastavení. Veřejné dotazy odpovídají i cizím značkám. Pošli DIGI OFF 30, zkontroluj celý příkaz ve výzvě a odpověz AUTH 07 12345678 podle čísla KEY. Platnost 120 s. Nikdy neodpovídej na nevyžádanou výzvu.','Enable RF TX in Settings. Public queries also answer unknown calls. Send DIGI OFF 30, verify the entire challenge, then reply AUTH 07 12345678 using the requested KEY number. Valid for 120 s. Never answer unsolicited challenges.');
+ el('rcWarning').textContent=L('Pouze v důvěryhodné síti. HTTP ani APRS nejsou šifrované. Nová karta ihned ruší původní. Vytiskni ji do 5 minut před opuštěním záložky. Hesla nelze obnovit.','Trusted networks only. HTTP and APRS are unencrypted. A new card immediately replaces the old one. Print within five minutes before leaving the tab. Codes cannot be recovered.')
+}
+async function rc19(action='status',extra={}){
+ if(rcBusy)return;
+ rcBusy=true;hint19();
+ try{
+  const r=await fetch('/control',{method:'POST',headers:{'X-Key':token,'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({op:'rc19',action,...extra})});
+  if(!r.ok)throw Error();
+  const d=await r.json();
+  if(!rcLoaded||action==='save'){
+   el('rcRF').checked=d.rf;el('rcIS').checked=d.is;el('rcPublic').checked=d.public;el('rcOps').value=d.ops.join(', ');
+   rcChecks.forEach((c,i)=>c.checked=!!(d.mask&(1<<i)));rcLoaded=true
+  }
+  el('rcState').textContent=[d.rf?'RF':'',d.is?'APRS-IS':''].filter(Boolean).join(' + ')||T('Vypnuto');
+  el('rcSummary').textContent=[d.mode,...['digi','igate','down'].filter(k=>d[k]).map(k=>k.toUpperCase()+' OFF '+d[k]+' s'),d.locked?'LOCK '+d.locked+' s':'',d.pending?'KEY '+d.pending:''].filter(Boolean).join(' · ');
+  el('rcLog').textContent=d.log.join('\n')||'—';
+  el('rcLeft').textContent=d.card+' · '+d.remaining+' / 100';
+  const title=d.call+' · APRS · '+d.card;
+  if(rcTitle&&rcTitle!==title)wipe19();
+  if(action==='generate'){
+   if(!/^\d{800}$/.test(d.pins)||current!=='rc')throw Error();
+   wipe19();rcTitle=title;rcPins=d.pins;el('rcTools').hidden=false;rcExpiry=setTimeout(wipe19,300000)
+  }
+  if(action!=='status')notice('rcMsg','Hotovo.','Done.')
+ }catch{notice('rcMsg','Chyba. Ověř spojení, značku, TX, APRS-IS a oprávnění.','Error. Check connection, callsign, TX, APRS-IS and permissions.')}
+ finally{rcBusy=false;rcNext=Date.now()+6000}
+}
+el('rcForm').onsubmit=e=>{
+ e.preventDefault();
+ if(!rcLoaded||!confirm(L('Uložit oprávnění a zrušit rozpracovanou výzvu?','Save permissions and cancel any pending challenge?')))return;
+ rc19('save',{rf:el('rcRF').checked,is:el('rcIS').checked,public:el('rcPublic').checked,ops:el('rcOps').value.toUpperCase().split(/[,\s]+/).filter(Boolean),mask:rcChecks.reduce((n,c,i)=>n+(c.checked?1<<i:0),0)})
+};
+for(const [id,action] of [['rcNew','generate'],['rcRevoke','revoke'],['rcLocal','reset']])el(id).onclick=()=>{
+ if(!rcBusy&&confirm(el(id).textContent+'? '+(action==='generate'?el('rcWarning').textContent:''))){
+  if(action!=='reset')wipe19();rc19(action)
+ }
+};
+el('rcA4').onclick=()=>print19(false);el('rcSmall').onclick=()=>print19(true);el('rcHide').onclick=wipe19;
+
 function rgbControls(d){
  const pin=+fields.rgb.value;
  el('rgbPercent').textContent=fields.brightness.value+' %';
@@ -1214,6 +1328,7 @@ el('trackForm').onsubmit=async e=>{
  timer=setTimeout(refresh,8000)
 };
 function render(d){
+ if(current==='rc'){hint19();if(Date.now()>rcNext)rc19()}
  options16();render16(d);
  el('rgbBox').hidden=!!d.rgbDisabled;
  rgbControls(d);

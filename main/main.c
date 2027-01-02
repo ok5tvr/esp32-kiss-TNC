@@ -57,9 +57,6 @@ static void inspect(usb_device_handle_t dev){
     }
 }
 static bool rx(const uint8_t *p,size_t n,void *arg){
-    printf("RX %u bytes:",(unsigned)n);
-    for(size_t i=0;i<n&&i<32;i++)printf(" %02X",p[i]);
-    puts(n>32?" ...":"");
     for(size_t i=0;i<n;i++)feed(&parser,p[i]);
     bad16=parser.errors;received+=n;
     printf("bytes=%u frames=%u data=%u errors=%u tests=%u\n",
@@ -134,7 +131,7 @@ static esp_err_t ping17(cdc_acm_dev_hdl_t dev){
 void app_main(void){
     network_start();
     link16=*link_config16();
-    puts("OK5TVR S3 KISS v0.18.4");
+    puts("OK5TVR S3 KISS v0.19");
 #ifdef OK5TVR_OTG_BOARD
     puts("Espressif USB-OTG: USB_DEV supply");
     output(GPIO_NUM_17,0);output(GPIO_NUM_13,0);

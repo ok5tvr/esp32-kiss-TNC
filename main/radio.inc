@@ -41,9 +41,11 @@ static bool submit(Job *j,const char *label){
 #include "tracker.inc"
 #include "paths.inc"
 #include "ops17.inc"
+static bool target(const char *info,char *dest);
+#include "rc_gate.inc"
 static void digi_receive(const uint8_t *p,size_t n,unsigned id){
     static DigiCache cache;
-    if(!cfg.tx||paused||!(cfg.w1||cfg.w2||cfg.wide||cfg.direct))return;
+    if(!cfg.tx||paused||!digi19())return;
     Job j={.rxid=id};
     size_t pos=route_read(&j.route,p,n);
     if(!pos){record("SKIP","AX.25 / UI");return;}
@@ -56,6 +58,9 @@ static void digi_receive(const uint8_t *p,size_t n,unsigned id){
         digi_dup++;record(cancelled?"CANCEL":"DUPE",j.route.src);return;
     }
     DigiPolicy policy={cfg.w1,cfg.wide,cfg.w2,cfg.direct};
+    unsigned m=mode19;
+    if(m==R_FILL)policy=(DigiPolicy){.fill=cfg.w1};
+    if(m==R_WIDE)policy=(DigiPolicy){.wide=cfg.wide};
     if(!digi_build(&j.tx,p,n,cfg.call,policy,&j.key)){
         const char *why="PATH";
         if(ax_equal(p+8,cfg.call))why="OWN";
@@ -99,6 +104,7 @@ void pump_tx(cdc_acm_dev_hdl_t dev){
     bool ok=dequeue(&sched_tx,milliseconds(),cfg.gap,cfg.limit,&j);
     xSemaphoreGive(lock);
     if(!ok||paused||updating)return;
+    if((j.priority==Q_DIGI&&!digi19())||(j.priority==Q_IS&&!down19()))return;
     bool tracker=j.priority==Q_BCN&&j.rxid;
     if(tracker&&(!fresh18(fix18(),now())||now()+1-j.rxid>=6))return;
     esp_err_t e=send_link16(dev,j.tx.data,j.tx.len,sizeof j.tx.data);
@@ -129,7 +135,7 @@ static bool from_rf(Frame *f,const uint8_t *p,size_t n,int dbm){
     memcpy(src,f->line,gt-f->line);
     if(!strcmp(src,cfg.call))return false;
     char *info=strchr(f->line,':')+1;
-    if(cfg.down&&cfg.tx)strstr(f->line,",qAO,")[3]='R';
+    if(down19()&&cfg.tx)strstr(f->line,",qAO,")[3]='R';
     bool direct=true;
     for(unsigned i=14;!(p[i]&1);i+=7)if(p[i+7]&128)direct=false;
     xSemaphoreTake(lock,portMAX_DELAY);
@@ -150,6 +156,7 @@ static void internet(char *line){
     *gt=0;*colon=0;
     char *path=gt+1,*info=colon+1,dest[10];
     if(!address(line)||!strcmp(line,cfg.call)||!strncmp(line,"NOCALL",6))return;
+    if(!strstr(path,"TCPXX")&&!strstr(path,",qAX")&&take19(line,info,true))return;
     size_t dn=strcspn(path,",");
     if(dn&&dn<10){char app[10]={0};memcpy(app,path,dn);learn18(line,app,info,NULL);}
     bool net=strstr(path,",TCPIP")||strstr(path,",TCPXX");
@@ -164,7 +171,7 @@ static void internet(char *line){
     bool allow=to&&recent(to->direct)&&!recent(to->net)&&(!src||!recent(src->direct));
     if(msg&&(!strcmp(dest,cfg.call)||allow))remember("IS",line,info);
     xSemaphoreGive(lock);
-    if(!msg||!cfg.down||!allow||!strcmp(dest,cfg.call)||strstr(path,"TCPXX")||
+    if(!msg||!down19()||!allow||!strcmp(dest,cfg.call)||strstr(path,"TCPXX")||
        strstr(path,"NOGATE")||strstr(path,"RFONLY")||strstr(path,",qAX")||info[11]=='?')return;
     char *comma=strchr(path,',');if(comma)*comma=0;
     if(!address(path)||strlen(info)>90)return;

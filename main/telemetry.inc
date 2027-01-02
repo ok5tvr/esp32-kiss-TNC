@@ -8,7 +8,7 @@ static bool tele_send(bool rf,const char *s){
     if(updating)return false;
     if(rf)return send_info(s,"Telemetry");
     if(!online)return false;
-    Frame f={.at=now()};
+    Frame f={.at=now(),.local19=true};
     snprintf(f.line,sizeof f.line,"%s>APRS,TCPIP*:%s\r\n",cfg.call,s);
     return xQueueSend(queue,&f,0)==pdTRUE;
 }

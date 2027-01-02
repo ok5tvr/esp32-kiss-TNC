@@ -13,3 +13,6 @@ gcc -std=c11 -O2 -Wall -Werror journal_test.c -o "$tmp/journal"
 "$tmp/journal" >"$tmp/pages"
 node stats_test.js "$tmp/pages"
 node paths_test.js
+sed '/^#include "mbedtls/d; /^static void task19/,$d' main/rc19.inc > "$tmp/rc19_sim.inc"
+gcc -std=c11 -O2 -Wall -Werror -Wno-unused-function -Wno-unused-variable -I"$tmp" rc19_test.c -lcrypto -lm -o "$tmp/rc19"
+"$tmp/rc19"

@@ -1,0 +1,84 @@
+// Run the production OTP state machine with fake transport, time, flash and hardware.
+#include <assert.h>
+#include <stdatomic.h>
+#include <openssl/sha.h>
+#include "main/rc19.h"
+#include "main/gate.h"
+#include "main/gps18.h"
+#include "main/scheduler.h"
+#define SemaphoreHandle_t void*
+#define ESP_OK 0
+#define pdTRUE 1
+#define xSemaphoreTake(a,b) ((void)0)
+#define xSemaphoreGive(a) ((void)0)
+static int commit19(void){return 0;}
+#define nvs_commit(a) commit19()
+#define nvs_set_u8(a,b,c) ((void)0)
+#define mbedtls_platform_zeroize(a,b) memset(a,0,b)
+#define mbedtls_sha256(m,n,h,z) (SHA256(m,n,h)?0:1)
+#define esp_random() ((uint32_t)rand())
+#define esp_fill_random(a,n) memset(a,42,n)
+static struct {bool gps,tx,down,w1,w2,wide,direct,enabled,trf,tis; char call[10];} cfg={.tx=true,.w1=true,.call="OK5TVR-10"};
+static unsigned clock19,action_count;
+static unsigned now(void){return clock19;}
+static bool updating,paused,online,trial,request_sample,reset_port,enabled19;
+static unsigned digi_until19,igate_until19,down_until19,mode19,mv,die10;
+static int usb_state=1;
+static bool digi19(void){return now()>=digi_until19;}
+static bool down19(void){return false;}
+static bool igate19(void){return false;}
+static bool beacon(void){action_count++;return true;}
+static Gga18 extra18;
+static Fix18 fix18(void){return (Fix18){0};}
+typedef struct {unsigned hour,rx,tx,direct,distance;char far[10];} Bucket;static Bucket hours[24];
+static struct {char call[10];unsigned last;} stations[32];
+static Scheduler sched_tx;
+static char answer[128];
+static bool send_info(const char *s,const char *label){strcpy(answer,s);return true;}
+#define xQueueSend(a,b,c) 1
+static unsigned char flash[2048];
+static int fail;
+static int save(const void *p,size_t n){assert(n<=sizeof flash);if(!fail)memcpy(flash,p,n);return fail;}
+#define nvs_set_blob(a,b,c,d) save(c,d)
+#include "rc19_sim.inc"
+static void send19(const char *s,bool is){
+    Input19 a={.at=clock19,.src="OK5TVR-7",.is=is};
+    strcpy(a.text,s);process19(&a);
+}
+int main(void){
+    char pins[801]={0},auth[32],out[32];
+    assert(generate19(pins)&&digits19(pins,800));
+    for(unsigned i=0;i<100;i++)
+        for(unsigned j=0;j<i;j++)assert(memcmp(pins+i*8,pins+j*8,8));
+    policy19=(Policy19){.rf=true,.is=true,.mask=(1<<R_COUNT)-1,.ops={"OK5TVR-7"}};
+    assert(text19("digi off 30{123",out)&&!strcmp(out,"DIGI OFF 30"));
+    unsigned m;
+    assert(command19("DIGI OFF 0",&m)<0&&command19("IGATE OFF 181",&m)<0);
+    send19("BEACON",false);assert(!pending19.idx);
+    enabled19=true;
+    send19("BEACON",false);assert(pending19.idx==1&&strstr(answer,"KEY 01"));
+    snprintf(auth,sizeof auth,"AUTH 01 %.8s",pins);
+    send19(auth,true);assert(!action_count);
+    Input19 wrong={.src="OK5TVR-9"};strcpy(wrong.text,auth);process19(&wrong);
+    assert(!action_count);
+    send19("REBOOT",false);send19(auth,false);send19(auth,false);assert(action_count==1&&!action19);
+    clock19=70;send19("BEACON",false);
+    assert(pending19.idx==2);
+    pending19=(Pending19){0};memcpy(&card19,flash,sizeof card19);
+    assert(card19.used==2);
+    snprintf(auth,sizeof auth,"AUTH 02 %.8s",pins+8);
+    send19(auth,false);assert(action_count==1);
+    clock19=140;send19("BEACON",false);clock19+=120;
+    snprintf(auth,sizeof auth,"AUTH 03 %.8s",pins+16);send19(auth,false);assert(action_count==1);
+    send19("DIGI OFF 30",false);assert(pending19.idx==4);
+    snprintf(auth,sizeof auth,"AUTH 04 %.8s",pins+24);
+    send19(auth,false);assert(!digi19());clock19+=1800;assert(digi19());
+    card19.used=99;send19("BEACON",false);assert(pending19.idx==100);
+    snprintf(auth,sizeof auth,"AUTH 100 %.8s",pins+792);
+    auth[9]=auth[9]=='0'?'1':'0';
+    for(int i=0;i<3;i++)send19(auth,false);
+    assert(cooldown19==clock19+900&&!pending19.idx);
+    clock19+=901;send19("BEACON",false);assert(!pending19.idx);
+    card19.used=0;fail=1;send19("BEACON",false);assert(!pending19.idx&&card19.used==100);
+    puts("PASS 100 unique PINs, binding, replay, reboot, expiry, timer, lockout, flash failure");
+}

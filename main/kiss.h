@@ -32,6 +32,7 @@ static void packet(const uint8_t *p,size_t n){
         if(p[i+6]&1){
             i+=7;
             if(a && i+2<=n && p[i]==3 && p[i+1]==0xf0){
+                if(i+2<n&&p[i+2]==':'){printf(" APRS message");break;}
                 printf(" APRS ");
                 for(i+=2;i<n;i++)putchar(p[i]>=32&&p[i]<=126?p[i]:'.');
             }
