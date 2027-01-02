@@ -90,7 +90,7 @@ static void info19(int cmd,char *s){
     if(cmd==R_STATUS)snprintf(s,68,"DIGI %s IGATE %s DOWN %s USB %s",digi19()?"ON":"OFF",
         !igate19()?"OFF":online?"ON":"OFFLINE",down19()?"ON":"OFF",usb_state==1?"OK":"OFF");
     if(cmd==R_UPTIME)snprintf(s,68,"UP %ud %uh %um",t/86400,t/3600%24,t/60%60);
-    if(cmd==R_VER)strcpy(s,"OK5TVR 0.22.1 ESP32-S3");
+    if(cmd==R_VER)strcpy(s,"OK5TVR 0.22.2 ESP32-S3");
     if(cmd==R_HELP){
         s[0]=0;
         for(int i=0;i<R_DOFF;i++)if(allowed19(i)){
@@ -175,6 +175,36 @@ static bool run19(int cmd,unsigned mins){
     }
     return true;
 }
+// Only the control task accesses this short-lived receipt cache. Never retain PINs.
+typedef struct {char src[10],id[6];unsigned at,last;bool is;} Receipt24;
+static Receipt24 receipts24[24];
+static unsigned cursor24;
+static bool receipt24(const Input19 *a,unsigned t,bool create){
+    if(!a->msgid[0])return false;
+    Receipt24 *hit=NULL;
+    for(unsigned i=0;i<24;i++){
+        Receipt24 *r=&receipts24[i];
+        if(t-r->at<120&&r->is==a->is&&!strcmp(r->src,a->src)&&!strcmp(r->id,a->msgid)){
+            hit=r;break;
+        }
+    }
+    if(!hit&&!create)return false;
+    if(hit){
+        state22(a->trace,"DUP",NULL);
+        if(t-hit->last<3){state22(a->trace|ACK24,"RECENT",NULL);return true;}
+    }
+    Receipt24 *r=hit?hit:&receipts24[cursor24++%24];
+    if(!hit){
+        strcpy(r->src,a->src);strcpy(r->id,a->msgid);
+        r->at=t;r->is=a->is;
+    }
+    r->last=t;
+    Input19 ack={.is=a->is,.trace=a->trace|ACK24};
+    strcpy(ack.src,a->src);
+    char body[9];snprintf(body,sizeof body,"ack%.5s",a->msgid);
+    reply_to19(&ack,body);
+    return hit!=NULL;
+}
 static void process19(const Input19 *a){
     unsigned t=now(),mins=0;
     const char *stop=!enabled19?"OFF":!cfg.tx?"TX OFF":paused?"STOP":updating?"OTA":
@@ -185,10 +215,12 @@ static void process19(const Input19 *a){
     int cmd=command19(a->text,&mins);
     bool info=cmd>=0&&cmd<R_DOFF;
     if(!(info&&policy19.public_info)&&!operator19(a->src)){state22(a->trace,"DENIED",NULL);audit19(a,"DENIED");return;}
+    if(receipt24(a,t,false))return;
     if(pending19.idx&&t>=pending19.until){audit19(&pending19.req,"EXPIRED");pending19.idx=0;}
     char s[68]="";
     if(auth){
         if(!auth19(&pending19,a,t)||a->at<pending19.req.at){state22(a->trace,"NO MATCH",NULL);audit19(a,"NO MATCH");return;}
+        receipt24(a,t,true);
         unsigned index=pending19.idx;
         if(!matches19(index,strrchr(a->text,' ')+1)){
             state22(a->trace,"BAD PIN",NULL);audit19(a,"BAD PIN");
@@ -210,6 +242,7 @@ static void process19(const Input19 *a){
         state22(a->trace,cmd>=0&&(policy19.mask&(1u<<cmd))?"LOCAL":"DISABLED",NULL);
         audit19(a,"DISABLED");return;
     }
+    receipt24(a,t,true);
     if(t<reply19&&info){state22(a->trace,"RATE",NULL);return;}
     if(info){
         info19(cmd,s);reply19=t+10;
@@ -350,6 +383,13 @@ static esp_err_t web19(httpd_req_t *r,cJSON *j){
             cJSON *row=cJSON_CreateStringArray(fields,6);
             if(!row)break;
             cJSON_AddItemToArray(row,cJSON_CreateNumber(t>=p.at?t-p.at:0));
+            char ack[40]="";
+            if(p.msgid[0]){
+                const char *st=p.ackstate?p.ackstate:"-";
+                if(!strcmp(st,"QUEUE")&&t-p.at>25)st="NO TX";
+                snprintf(ack,sizeof ack,"%s · %s",p.msgid,st);
+            }
+            cJSON_AddItemToArray(row,cJSON_CreateString(ack));
             cJSON_AddItemToArray(history,row);
         }
         if(*pins)cJSON_AddStringToObject(o,"pins",pins);

@@ -30,7 +30,7 @@ Ve výchozím stavu je příjem příkazů vypnutý a nejsou povoleny žádné p
 - Web používá HTTP a společný přístupový klíč. Nesdílej jej a nevystavuj web přímo internetu. Generuj kartu jen v izolované důvěryhodné síti. Chraň tiskovou frontu, PDF a fyzické kopie. NVS obsahuje solené ověřovací hodnoty a čítač. Osmimístný prostor je omezený, chraň zařízení a zálohy flash. Po obnově staré flash vždy vyměň kartu.
 - Vydání spotřebuje řádek před odesláním, i při chybě dopravy nebo restartu. Jedna aktivní výzva, 120 s, tři nesprávná osmimístná hesla ke správnému číslu znamenají blokaci na 15 minut. Při restartu během blokace běží znovu celá lhůta. Bez NTP. Po chybě zápisu výzva neodejde.
 - Nejvýše jedna výzva za minutu a pět za hodinu od startu, informační odpovědi s odstupem 10 s. Podvržené žádosti mohou i tak kartu vyčerpat. Historie drží posledních 24 událostí v RAM bez hesel, čas v sekundách od startu. Nejde o úplný audit. Nepoužívej vlastní webový odesílač stanice pro zadávání hesel.
-- Obsah APRS zpráv nesmí obsahovat další komentář. Podporováno je běžné číslo zprávy za znakem levé složené závorky. Nedochází k automatickému potvrzení APRS ack. Ověř podmínky svého oprávnění před zapnutím.
+- Obsah APRS zpráv nesmí obsahovat další komentář. Podporováno je běžné číslo zprávy za znakem levé složené závorky. Přijaté číslované příkazy mají samostatné potvrzení APRS ack. Ověř podmínky svého oprávnění před zapnutím.
 
 ## English
 
@@ -47,3 +47,9 @@ One challenge at a time, 120 seconds, three wrong PINs trigger a 15-minute locko
 V záložce Ovládání najdeš posledních 24 rozpoznaných příkazů v RAM od startu. Pošli samostatnou zprávu `DX` na přesnou značku včetně SSID. Pro RF zapni vysílání, ovládání přes RF a příkaz DX. Povol přesnou značku odesílatele včetně SSID. Mezi informačními dotazy všech stanic nech alespoň 10 s. Odpověď `DX NA` znamená, že chybí údaj o dosahu. Odpověď přes RF je přímá bez WIDE. Předání TNC nepotvrzuje příjem protistanicí. Tabulka nezobrazuje PIN a po restartu se vymaže. Zprávy pro jinou základní značku a pakety vyřazené před zpracováním příkazů se nezobrazí.
 
 Remote shows the last 24 recognized requests in RAM since boot. Send `DX` to the exact station SSID. Enable TX, RF control and DX, authorize the complete sender callsign and allow 10 s between queries across all senders. `DX NA` means no distance is available. RF replies are direct without WIDE. TNC handoff does not confirm delivery. PINs are omitted. Other base calls and packets rejected before command parsing are not listed.
+
+## ID · ACK
+
+ESP potvrzuje přijetí povoleného číslovaného požadavku stejným kanálem. Například na `DX{a1}34` pošle `acka1`. Potvrzení neznamená úspěch příkazu ani správnost PINu. Platí i při omezení četnosti odpovědí. Bez čísla se posílá pouze odpověď. RF je přímé. Ve sloupci ID · ACK značí TNC předání rádiu, IS TX zápis na server, RECENT potlačení rychlé kopie a pomlčka chybějící potvrzení. Pro nový dotaz použij nové číslo.
+
+ESP remembers the latest 24 sender, channel and message ID combinations for up to 120 seconds in RAM. Retries repeat the ACK at most once per 3 seconds without running the request again. ACK indicates receipt only. Keep checking the actual command result. Unnumbered requests, incoming acknowledgements and unauthorized senders do not receive ACKs.

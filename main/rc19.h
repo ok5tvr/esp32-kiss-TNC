@@ -8,7 +8,7 @@ enum {R_STATUS,R_STATS,R_TEMP,R_UPTIME,R_DX,R_HEARD,R_GPS,R_VER,R_HELP,
       R_DOFF,R_DON,R_IOFF,R_ION,R_DOWN,R_FILL,R_WIDE,R_BEACON,R_TELE,R_USB,R_BOOT,R_COUNT};
 static const char *const names19[R_COUNT]={"STATUS","STATS","TEMP","UPTIME","DX","HEARD","GPS","VER","HELP",
     "DIGI OFF","DIGI ON","IGATE OFF","IGATE ON","DOWN OFF","MODE FILL","MODE WIDE","BEACON","TELEMETRY","USBRESET","REBOOT"};
-typedef struct {char src[10],text[32];unsigned at,trace;bool is;} Input19;
+typedef struct {char src[10],text[32],msgid[6];unsigned at,trace;bool is;} Input19;
 typedef struct {Input19 req;unsigned idx,until,wrong;} Pending19;
 static inline bool digits19(const char *s,size_t n){
     return strlen(s)==n&&strspn(s,"0123456789")==n;

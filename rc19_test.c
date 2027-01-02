@@ -33,12 +33,15 @@ static Fix18 fix18(void){return (Fix18){0};}
 typedef struct {unsigned hour,rx,tx,direct,distance;char far[10];} Bucket;static Bucket hours[24];
 static struct {char call[10];unsigned last;} stations[32];
 static Scheduler sched_tx;
-static char answer[128];
+static char answer[128],ackBody[128];static unsigned acks,answers;
 #include "main/rc_trace.h"
 static bool submit(Job *j,const char *label){
     size_t len=j->tx.len-19;
     assert(len<sizeof answer);
-    memcpy(answer,j->tx.data+18,len);answer[len]=0;return true;
+    memcpy(answer,j->tx.data+18,len);answer[len]=0;
+    if(j->trace&ACK24){acks++;strcpy(ackBody,answer);state22(j->trace,"TNC",NULL);}
+    else answers++;
+    return true;
 }
 #define xQueueSend(a,b,c) 1
 static unsigned char flash[2048];
@@ -64,7 +67,18 @@ static void trace_test(void){
     assert(!strcmp(status22(&LAST22,26),"NO TX"));
     state22(inboxCopy.trace,"TNC",NULL);
     assert(!strcmp(LAST22.status,"TNC"));
-    process19(&inboxCopy);assert(!strcmp(LAST22.status,"RATE"));
+    assert(acks==1&&answers==1&&!strcmp(ackBody,":OK5TVR-7 :ack12"));
+    assert(!strcmp(LAST22.ackstate,"TNC"));
+    assert(take19("OK5TVR-7",":OK5TVR-10:DX{12}34",false));
+    process19(&inboxCopy);assert(acks==1&&!strcmp(LAST22.status,"DUP"));
+    clock19=4;
+    assert(take19("OK5TVR-7",":OK5TVR-10:DX{12}34",false));
+    process19(&inboxCopy);assert(acks==2&&answers==1&&!strcmp(LAST22.status,"DUP"));
+    assert(take19("OK5TVR-7",":OK5TVR-10:DX",false));
+    process19(&inboxCopy);assert(acks==2&&!strcmp(LAST22.status,"RATE"));
+    assert(!take19("OK5TVR-7",":OK5TVR-10:ack12",false));
+    assert(!take19("OK5TVR-7",":OK5TVR-10:rej12",false));
+    puts("PASS ACK, duplicate suppression, repeated ACK, no ACK loops");
     assert(take19("OK5TVR-8",":OK5TVR-10:DX",false));
     process19(&inboxCopy);assert(!strcmp(LAST22.status,"DENIED"));
     assert(!take19("OK5TVR-7",":OK5TVR-11:DX",false));
@@ -81,6 +95,7 @@ static void trace_test(void){
         clock19+=11;
         assert(rf19(frame,17+n+(i==2)));
         process19(&inboxCopy);
+        if(i==3)assert(!strcmp(ackBody,":OK1ABC-3 :acka1"));
         assert(!strcmp(LAST22.status,"QUEUE")&&strstr(answer,i<3?"DX NA":"HELP")&&!strstr(answer,"GPS"));
     }
     assert(!take19("OK1ABC-3",":OK5TVR-10:HELP{123456",false)&&!strcmp(LAST22.status,"ID"));

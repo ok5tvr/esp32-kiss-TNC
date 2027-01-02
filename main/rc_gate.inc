@@ -55,6 +55,12 @@ static bool take19(const char *src,const char *info,bool is){
     unsigned mins;
     bool known=parsed&&(auth||command19(a.text,&mins)>=0);
     if(!known&&!auth&&q<0)return false;
+    const char *number=strchr(body,'{');
+    if(known&&number){
+        number++;
+        size_t len=strspn(number,"0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ");
+        if(len&&len<=5)memcpy(a.msgid,number,len);
+    }
     received22(&a,dest,q>=0||known?a.text:"AUTH");
     if(strcmp(dest,cfg.call)){state22(a.trace,"SSID",NULL);return false;}
     if(!known){state22(a.trace,error?error:"FORMAT",NULL);return auth;}

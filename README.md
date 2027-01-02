@@ -1,4 +1,4 @@
-# OK5TVR • ESP32-S3 KISS TNC 0.22.1
+# OK5TVR • ESP32-S3 KISS TNC 0.22.2
 
 APRS digipeater a iGate na ESP32-S3 pro Quansheng UV-K1 s Fusion a Baofeng UV-5R Mini s OpenUV. Komunikuje s KISS TNC. Webové rozhraní v češtině a angličtině ukazuje polohy stanic, přímý dosah a stav DIGI.
 
@@ -7,6 +7,10 @@ An ESP32-S3 APRS digipeater and iGate for Quansheng UV-K1 (Fusion) and Baofeng U
 [![Mapa slyšených stanic APRS a poslední příjem na OK5TVR-10 / APRS station map and recent packets](docs/screenshots/map.webp)](docs/screenshots/map.webp)
 
 [Galerie webového rozhraní / Web interface gallery](docs/screenshots/README.md)
+
+## 0.22.2 • APRS ACK
+
+[Ovládání / Remote](docs/remote19.md) • Číslované dotazy a příkazy mají samostatné potvrzení příjmu. Numbered remote requests receive a separate acknowledgement.
 
 ## 0.22.1 • Veřejné dotazy / Public queries
 
@@ -290,7 +294,7 @@ Quansheng UV-K1(8) s Fusion 7.0.0 v režimu KISS TNC. Webové ovládání, Wi-Fi
 ## Funkce a omezení
 
 - Po první instalaci je RF TX vypnutý. Po uložení nastavení zůstává volba v NVS i po restartu a OTA. Zapni pouze s vlastní oprávněnou značkou, volným SSID a na vhodné frekvenci. V rádiu povol TX a vypni další DIGI a beacon.
-- Vlastní zprávy a beacon jdou přímo na RF bez cesty. Adresované zprávy jsou jednorázové bez automatických ACK a opakování. Historie uchovává 16 zpráv. USB TX znamená předání TNC, skutečné vysílání kontroluj druhým přijímačem. Časování a limity viz verze 0.11.
+- Vlastní zprávy a beacon jdou přímo na RF bez cesty. Běžné zprávy mimo ovládání jsou jednorázové bez automatických ACK a opakování. Historie uchovává 16 zpráv. USB TX znamená předání TNC, skutečné vysílání kontroluj druhým přijímačem. Časování a limity viz verze 0.11.
 - RF → IS posílá přes ověřené přihlášení. IS → RF vyžaduje současně RF TX a oba směry. Přenáší jen adresované zprávy v zapouzdření třetí strany pro stanice přímo slyšené do 30 minut. Blokuje místní odesílatele, příjemce zaznamenané přes internet, zakázané cesty a opakované zprávy. Rozhoduje podle aktuální paměti a dostupného datového toku serveru. Po restartu je paměť prázdná.
 - Poloha v desetinných stupních, západ a jih záporně. Zadej dvojici tabulka/symbol, například /# nebo /-. Automatický beacon se poprvé zařadí 30 s po připojení TNC, další po 5–180 min. Komentář má nejvýše 50 bajtů.
 - Mapa je lokální souřadnicová síť s odkazy do OpenStreetMap. Uchovává poslední polohy v tabulce 32 stanic. Podporuje nekomprimované APRS polohy !, =, / a @ bez nejednoznačnosti. Podporuje také komprimované polohy a Mic-E.
