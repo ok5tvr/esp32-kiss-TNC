@@ -1,4 +1,4 @@
-# OK5TVR • ESP32-S3 KISS TNC 0.22
+# OK5TVR • ESP32-S3 KISS TNC 0.22.1
 
 APRS digipeater a iGate na ESP32-S3 pro Quansheng UV-K1 s Fusion a Baofeng UV-5R Mini s OpenUV. Komunikuje s KISS TNC. Webové rozhraní v češtině a angličtině ukazuje polohy stanic, přímý dosah a stav DIGI.
 
@@ -7,6 +7,12 @@ An ESP32-S3 APRS digipeater and iGate for Quansheng UV-K1 (Fusion) and Baofeng U
 [![Mapa slyšených stanic APRS a poslední příjem na OK5TVR-10 / APRS station map and recent packets](docs/screenshots/map.webp)](docs/screenshots/map.webp)
 
 [Galerie webového rozhraní / Web interface gallery](docs/screenshots/README.md)
+
+## 0.22.1 • Veřejné dotazy / Public queries
+
+Pro RF pošli zprávu DX nebo HELP na přesnou značku včetně SSID. Rozestup mezi dotazy je alespoň 10 s. HELP vypíše povolené dotazy. Veřejný přístup nezapíná APRS-IS ani správu.
+
+Send DX or HELP to the full callsign including SSID. Allow 10 seconds between queries. HELP lists enabled queries. Public access does not enable APRS-IS or administrative commands.
 
 ## 0.22 • Objekty APRS / APRS objects
 

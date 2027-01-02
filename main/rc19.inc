@@ -84,13 +84,20 @@ static bool reply_to19(const Input19 *a,const char *s){
     if(!ok)state22(a->trace,"TX FULL",NULL);
     return ok;
 }
+static bool allowed19(int cmd);
 static void info19(int cmd,char *s){
     unsigned t=now();
     if(cmd==R_STATUS)snprintf(s,68,"DIGI %s IGATE %s DOWN %s USB %s",digi19()?"ON":"OFF",
         !igate19()?"OFF":online?"ON":"OFFLINE",down19()?"ON":"OFF",usb_state==1?"OK":"OFF");
     if(cmd==R_UPTIME)snprintf(s,68,"UP %ud %uh %um",t/86400,t/3600%24,t/60%60);
-    if(cmd==R_VER)strcpy(s,"OK5TVR 0.22 ESP32-S3");
-    if(cmd==R_HELP)strcpy(s,"STATUS STATS TEMP UPTIME DX HEARD GPS VER HELP");
+    if(cmd==R_VER)strcpy(s,"OK5TVR 0.22.1 ESP32-S3");
+    if(cmd==R_HELP){
+        s[0]=0;
+        for(int i=0;i<R_DOFF;i++)if(allowed19(i)){
+            if(*s)strcat(s," ");
+            strcat(s,names19[i]);
+        }
+    }
     if(cmd==R_TEMP){
         int temp=die10,v=mv;
         char c[20]="NA",b[20]="NA";

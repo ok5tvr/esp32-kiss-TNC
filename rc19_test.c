@@ -71,7 +71,27 @@ static void trace_test(void){
     assert(!strcmp(LAST22.status,"SSID"));
     assert(take19("OK5TVR-7",":OK5TVR-10:AUTH 01 12345678",false));
     assert(!strcmp(LAST22.command,"AUTH"));
-    reply19=0;enabled19=false;
+    policy19.public_info=true;policy19.mask=(1u<<R_DOFF)-1-(1u<<R_GPS);
+    const char *queries[]={"DX{1\r","DX{123}AB  \r\n","?dx?","HELP{a1}","help?\t","HELP{001}01"};
+    for(unsigned i=0;i<sizeof queries/sizeof *queries;i++){
+        uint8_t frame[128]={0};
+        put_addr(frame+1,"APRS",128);put_addr(frame+8,"OK1ABC-3",1);
+        frame[15]=3;frame[16]=240;
+        int n=snprintf((char*)frame+17,111,":OK5TVR-10:%s",queries[i]);
+        clock19+=11;
+        assert(rf19(frame,17+n+(i==2)));
+        process19(&inboxCopy);
+        assert(!strcmp(LAST22.status,"QUEUE")&&strstr(answer,i<3?"DX NA":"HELP")&&!strstr(answer,"GPS"));
+    }
+    assert(!take19("OK1ABC-3",":OK5TVR-10:HELP{123456",false)&&!strcmp(LAST22.status,"ID"));
+    assert(!take19("OK1ABC-3",":OK5TVR-10:DX REBOOT",false)&&!strcmp(LAST22.status,"EXTRA"));
+    assert(!take19("OK1ABC-3",":OK5TVR-10:REBOOT?\r",false));
+    assert(take19("OK1ABC-3",":OK5TVR-10:REBOOT",false));
+    process19(&inboxCopy);assert(!strcmp(LAST22.status,"DENIED"));
+    assert(take19("OK1ABC-3",":OK5TVR-10:DX",true));
+    process19(&inboxCopy);assert(!strcmp(LAST22.status,"CHANNEL"));
+    puts("PASS public RF queries from non-admin, CR/LF, padding, reply ACK, HELP mask, action isolation");
+    clock19=0;reply19=0;enabled19=false;
     puts("PASS DX, reply-ack, timeout, TNC, rate, denied, SSID, redaction");
 }
 static void send19(const char *s,bool is){
