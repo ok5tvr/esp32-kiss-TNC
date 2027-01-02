@@ -1,4 +1,4 @@
-# OK5TVR • ESP32-S3 KISS TNC 0.18.2
+# OK5TVR • ESP32-S3 KISS TNC 0.18.3
 
 APRS digipeater a iGate na ESP32-S3 pro Quansheng UV-K1 s Fusion a Baofeng UV-5R Mini s OpenUV. Komunikuje s KISS TNC. Webové rozhraní v češtině a angličtině ukazuje polohy stanic, přímý dosah a stav DIGI.
 
@@ -7,6 +7,12 @@ An ESP32-S3 APRS digipeater and iGate for Quansheng UV-K1 (Fusion) and Baofeng U
 [![Mapa slyšených stanic APRS a poslední příjem na OK5TVR-10 / APRS station map and recent packets](docs/screenshots/map.webp)](docs/screenshots/map.webp)
 
 [Galerie webového rozhraní / Web interface gallery](docs/screenshots/README.md)
+
+## 0.18.3 • Tracker
+
+Samostatná záložka Tracker ukazuje stav GPS, polohu, rychlost, kurz a připravenost TX. Zde nastav režim GPS, rychlost UART a případný pevný interval. Značka, symbol a povolení RF TX zůstávají v Nastavení.
+
+The Tracker tab shows GPS status, position, speed, course and TX readiness. Set GPS mode, UART baud and fixed interval here. Callsign, symbol and RF TX permission remain in Settings.
 
 ## 0.18.2 • RGB LED
 
@@ -25,7 +31,7 @@ An ESP32-S3 APRS digipeater and iGate for Quansheng UV-K1 (Fusion) and Baofeng U
 | Drátek N16R8 / DevKitC-1 | GPIO4 |
 | ESP32-S3-USB-OTG | GPIO47 (FREE_5) |
 
-**CS** Spoj GND, napájej podle dokumentace modulu, UART pouze 3,3 V. GPS RX nech volný. Nastavení → GPS → Pouze příjem GPS, obvykle 9600 8N1. Ověř polohu a zvol mobilní symbol a vlastní SSID. Pro tracker vyber SmartBeaconing nebo pevný interval (minuty majáku) a povol TX. Vysílá přímo bez WIDE po prvním platném RMC a nahrazuje statický maják. Bez nového platného RMC po 6 s přestane vysílat polohu. Pod 5 km/h interval 30 min, od 90 km/h 60 s, mezi nimi 5400 / rychlost v km/h sekund. Zatáčka od 25° + 400 / rychlost, minimálně 30 s. Pokrytí zůstává vztaženo k pevnému QTH. Pro mobilní provoz vypni DIGI, pokud ho nechceš používat.
+**CS** Spoj GND, napájej podle dokumentace modulu, UART pouze 3,3 V. GPS RX nech volný. Tracker → GPS → Pouze příjem GPS, obvykle 9600 8N1. Ověř polohu a zvol mobilní symbol a vlastní SSID. Pro tracker vyber SmartBeaconing nebo pevný interval (minuty majáku) a povol TX. Vysílá přímo bez WIDE po prvním platném RMC a nahrazuje statický maják. Bez nového platného RMC po 6 s přestane vysílat polohu. Pod 5 km/h interval 30 min, od 90 km/h 60 s, mezi nimi 5400 / rychlost v km/h sekund. Zatáčka od 25° + 400 / rychlost, minimálně 30 s. Pokrytí zůstává vztaženo k pevnému QTH. Pro mobilní provoz vypni DIGI, pokud ho nechceš používat.
 
 **EN** Use common GND, module-rated power and 3.3 V UART. Leave GPS RX open. Start with GPS monitor, usually 9600 8N1. Check the position, mobile symbol and SSID. Select SmartBeaconing or fixed beacon minutes and enable TX. Direct beacons replace static ones starting with the first valid RMC. Fix expires after 6 s. Below 5 km/h the interval is 30 min, from 90 km/h 60 s, otherwise 5400 / speed in km/h seconds. Turns require 25° + 400 / speed and at least 30 s. Coverage remains relative to fixed QTH. Disable DIGI separately for tracker-only use.
 

@@ -105,7 +105,7 @@ static bool write_all(int fd,const char *s){
 }
 static void session(int fd){
     char buf[256],line[520];
-    snprintf(buf,sizeof buf,"user %s pass %s vers OK5TVR 0.18.2\r\n",cfg.call,cfg.pass);
+    snprintf(buf,sizeof buf,"user %s pass %s vers OK5TVR 0.18.3\r\n",cfg.call,cfg.pass);
     status="Přihlášení";
     if(!write_all(fd,buf))return;
     unsigned start=now(),last=start,ping=start,k=0;
@@ -187,6 +187,24 @@ static bool field(cJSON *j,const char *name,char *out,size_t cap,bool secret){
     if(!secret||*s)strcpy(out,s);
     return true;
 }
+static bool tracker_config(cJSON *j,Config *c){
+    double gps=cJSON_GetNumberValue(cJSON_GetObjectItem(j,"gps"));
+    double baud=cJSON_GetNumberValue(cJSON_GetObjectItem(j,"gbaud"));
+    if(!(gps>=0&&gps<=3&&gps==floor(gps))||
+       !(baud==4800||baud==9600||baud==38400||baud==115200))return false;
+    c->gps=gps;c->gbaud=baud;
+    if(gps>=2){
+        c->auto_bc=false;
+        if(!c->tx)c->gps=1;
+    }
+    return true;
+}
+static esp_err_t save_config(httpd_req_t *r,const Config *next){
+    if(nvs_set_blob(nv,"cfg182",next,sizeof *next)!=ESP_OK||nvs_commit(nv)!=ESP_OK)
+        return httpd_resp_send_500(r);
+    httpd_resp_sendstr(r,"OK");vTaskDelay(pdMS_TO_TICKS(700));esp_restart();
+    return ESP_OK;
+}
 static bool read_config(cJSON *j,Config *c){
     if(!j)return false;
     cJSON *port=cJSON_GetObjectItem(j,"port");
@@ -224,10 +242,7 @@ static bool read_config(cJSON *j,Config *c){
     c->tnc.mode=mode16;c->tnc.baud=baud16;c->tnc.kport=port16;
     c->tnc.reconnect=cJSON_IsTrue(cJSON_GetObjectItem(j,"reconnect"));
     if(!valid_link(&c->tnc))return false;
-    double gps=cJSON_GetNumberValue(cJSON_GetObjectItem(j,"gps"));
-    double baud=cJSON_GetNumberValue(cJSON_GetObjectItem(j,"gbaud"));
-    if(!(gps>=0&&gps<=3&&gps==floor(gps))||
-       !(baud==4800||baud==9600||baud==38400||baud==115200))return false;
+    if(!tracker_config(j,c))return false;
     double rgb=cJSON_GetNumberValue(cJSON_GetObjectItem(j,"rgb"));
     if(!(rgb==0||rgb==48||rgb==38))return false;
 #ifdef OK5TVR_OTG_BOARD
@@ -237,11 +252,6 @@ static bool read_config(cJSON *j,Config *c){
     double level=cJSON_GetNumberValue(cJSON_GetObjectItem(j,"brightness"));
     if(!valid_brightness(level))return false;
     c->brightness=(int)level;
-    c->gps=gps;c->gbaud=baud;
-    if(gps>=2){
-        c->auto_bc=false;
-        if(!c->tx)c->gps=1;
-    }
     FLAG(ramOnly);
     FLAG(voltage);FLAG(trf);FLAG(tis);
     double interval=cJSON_GetNumberValue(cJSON_GetObjectItem(j,"tmin"));
@@ -274,6 +284,18 @@ static esp_err_t api(httpd_req_t *r){
         cJSON *j=cJSON_Parse(b);
         if(!strcmp(r->uri,"/control")){
             const char *op=cJSON_GetStringValue(cJSON_GetObjectItem(j,"op"));
+            if(op&&!strcmp(op,"tracker")){
+                bool ok=tracker_config(j,&next)&&(cfg.tx||cJSON_GetNumberValue(cJSON_GetObjectItem(j,"gps"))<2);
+                if(ok&&next.gps==3){
+                    double interval=cJSON_GetNumberValue(cJSON_GetObjectItem(j,"minutes"));
+                    ok=interval>=5&&interval<=180&&interval==floor(interval);
+                    if(ok)next.minutes=(int)interval;
+                }
+                cJSON_Delete(j);
+                if(!ok)
+                    return httpd_resp_send_err(r,HTTPD_400_BAD_REQUEST,"Tracker");
+                return save_config(r,&next);
+            }
             if(op&&!strcmp(op,"rgbTest")){esp_err_t e=rgb_test(r,j);cJSON_Delete(j);return e;}
             if(op&&!strcmp(op,"place")){esp_err_t e=place18(r,j);cJSON_Delete(j);return e;}
             if(op&&!strcmp(op,"clock")){
@@ -304,9 +326,7 @@ static esp_err_t api(httpd_req_t *r){
         }
         bool ok=read_config(j,&next);cJSON_Delete(j);
         if(!ok)return httpd_resp_send_err(r,HTTPD_400_BAD_REQUEST,"Config");
-        if(nvs_set_blob(nv,"cfg182",&next,sizeof next)!=ESP_OK||nvs_commit(nv)!=ESP_OK)
-            return httpd_resp_send_500(r);
-        httpd_resp_sendstr(r,"OK");vTaskDelay(pdMS_TO_TICKS(700));esp_restart();
+        return save_config(r,&next);
     }
     cJSON *j=cJSON_CreateObject();
     if(!j)return httpd_resp_send_500(r);

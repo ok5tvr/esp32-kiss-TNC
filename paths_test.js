@@ -20,3 +20,21 @@ el('via18').value='WIDE';render18();
 assert.equal(filtered18.length,0);
 `);
 console.log('PASS paths, echo, topology, used addresses and filters');
+assert(html.includes('data-page="tracker"')&&html.includes('id="view-tracker"'));
+const el=document.getElementById,T=s=>s;
+let cards;
+function cards17(id,rows){cards=rows}
+el('trackForm').elements={gps:{value:3},minutes:{value:30},gbaud:{value:9600}};
+eval(js.slice(js.indexOf('const trackFields='),js.indexOf('function render(d)'))+`
+const d={gps:3,uart18:true,fix18:false,tx:false,usb:1,minutes:30};
+renderTracker(d);
+assert(el('trackSave').disabled&&!el('trackInterval').hidden);
+assert.equal(cards[1][1],'—');
+Object.assign(d,{fix18:true,lat18:49.75,lon18:13.38,km18:42,course18:210,tx:true});
+trackFields.gps.value=2;
+renderTracker(d);
+assert(!el('trackSave').disabled&&el('trackInterval').hidden);
+assert.equal(cards[1][1],'49.75000, 13.38000');
+assert.equal(cards[2][1],'42.0 km/h');
+`);
+console.log('PASS tracker tab, stale position, GPS fix, TX lock and mode controls');
